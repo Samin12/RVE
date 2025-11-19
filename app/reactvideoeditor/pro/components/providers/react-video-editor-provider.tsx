@@ -6,7 +6,7 @@ import { LocalMediaProvider } from "../../contexts/local-media-context";
 import { SidebarProvider as EditorSidebarProvider } from "../../contexts/sidebar-context";
 import { MediaAdaptorProvider } from "../../contexts/media-adaptor-context";
 import { ThemeProvider } from "../../contexts/theme-context";
-import { Overlay } from "../../types";
+import { Overlay, AspectRatio } from "../../types";
 import { VideoRenderer } from "../../types/renderer";
 import { PlayerRef } from "@remotion/player";
 import { OverlayAdaptors } from "../../types/overlay-adaptors";
@@ -16,6 +16,7 @@ export interface ReactVideoEditorProviderProps {
   children: React.ReactNode;
   projectId: string;
   defaultOverlays?: Overlay[];
+  defaultAspectRatio?: AspectRatio;
   autoSaveInterval?: number;
   fps?: number;
   renderer: VideoRenderer;
@@ -82,6 +83,7 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
   children,
   projectId,
   defaultOverlays = [],
+  defaultAspectRatio,
   autoSaveInterval = 10000,
   fps = 30,
   renderer,
@@ -152,6 +154,7 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
             <EditorProvider
               projectId={projectId}
               defaultOverlays={defaultOverlays}
+              defaultAspectRatio={defaultAspectRatio}
               autoSaveInterval={autoSaveInterval}
               fps={fps}
               isLoadingProject={isLoadingProject}

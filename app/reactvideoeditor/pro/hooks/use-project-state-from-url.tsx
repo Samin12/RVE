@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Overlay } from "../types";
+import { Overlay, AspectRatio } from "../types";
 import { hasAutosave, clearAutosave } from "../utils/general/indexdb-helper";
 import { DEFAULT_OVERLAYS } from "app/constants";
 
@@ -10,7 +10,7 @@ import { DEFAULT_OVERLAYS } from "app/constants";
  * 1. Reads a project ID from URL query parameters (e.g., ?projectId=456)
  * 2. Calls the local Next.js API route: GET /api/projects?id={id}
  * 3. The local API route proxies the request to your external API
- * 4. Returns the overlays to initialize the editor state
+ * 4. Returns the overlays and aspect ratio to initialize the editor state
  * 5. If there's existing autosaved work, shows a confirmation modal
  *
  * ## Setup Required:
@@ -26,6 +26,7 @@ import { DEFAULT_OVERLAYS } from "app/constants";
  * {
  *   "id": "123",
  *   "name": "My Project",
+ *   "aspect_ratio": "16:9",
  *   "overlays": [
  *     { "id": 1, "type": "text", "content": "Hello", ... },
  *     { "id": 2, "type": "image", "src": "https://...", ... }
@@ -36,8 +37,8 @@ import { DEFAULT_OVERLAYS } from "app/constants";
  * ## Usage Example:
  * ```typescript
  * // In your React component:
- * const { overlays, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
- *   useProjectStateFromUrl([], 'projectId', 'MyProject');
+ * const { overlays, aspectRatio, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
+ *   useProjectStateFromUrl('projectId', 'MyProject');
  *
  * // Wait for loading before rendering:
  * if (isLoading) return <div>Loading project...</div>;
@@ -48,13 +49,14 @@ import { DEFAULT_OVERLAYS } from "app/constants";
  *
  * @param paramName - Name of the URL parameter to read (e.g., 'projectId')
  * @param projectId - Project ID for autosave checking
- * @returns Object containing overlays, loading state, and modal controls
+ * @returns Object containing overlays, aspect ratio, loading state, and modal controls
  */
 export function useProjectStateFromUrl(
   paramName: string = "projectId",
   projectId: string = "TestComponent"
 ): {
   overlays: Overlay[];
+  aspectRatio: AspectRatio | null;
   isLoading: boolean;
   showModal: boolean;
   onConfirmLoad: () => void;
@@ -62,11 +64,12 @@ export function useProjectStateFromUrl(
 } {
   const fallbackOverlays = DEFAULT_OVERLAYS;
   const [overlays, setOverlays] = useState<Overlay[]>(fallbackOverlays);
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [showModal, setShowModal] = useState<boolean>(false);
 
   // Store project data when we need user confirmation
-  const pendingProjectDataRef = useRef<Overlay[] | null>(null);
+  const pendingProjectDataRef = useRef<{ overlays: Overlay[]; aspectRatio?: AspectRatio } | null>(null);
 
   // Use ref to avoid adding fallbackOverlays to dependency array
   const fallbackOverlaysRef = useRef(fallbackOverlays);
@@ -144,6 +147,14 @@ export function useProjectStateFromUrl(
           `[useProjectStateFromUrl] Successfully fetched ${projectData.overlays.length} overlays from project '${paramValue}'`
         );
 
+        // Extract aspect ratio if provided (API uses snake_case, convert to camelCase)
+        const projectAspectRatio: AspectRatio | undefined = projectData.aspect_ratio || projectData.aspectRatio;
+        if (projectAspectRatio) {
+          console.log(
+            `[useProjectStateFromUrl] Project aspect ratio: ${projectAspectRatio}`
+          );
+        }
+
         // Check if there's existing autosave data
         const hasExistingAutosave = await hasAutosave(projectId);
 
@@ -152,7 +163,10 @@ export function useProjectStateFromUrl(
           console.log(
             "[useProjectStateFromUrl] Existing autosave found, showing confirmation modal"
           );
-          pendingProjectDataRef.current = projectData.overlays;
+          pendingProjectDataRef.current = {
+            overlays: projectData.overlays,
+            aspectRatio: projectAspectRatio
+          };
           setShowModal(true);
           setIsLoading(false);
         } else {
@@ -161,6 +175,9 @@ export function useProjectStateFromUrl(
             "[useProjectStateFromUrl] No autosave conflict, loading project"
           );
           setOverlays(projectData.overlays);
+          if (projectAspectRatio) {
+            setAspectRatio(projectAspectRatio);
+          }
           setIsLoading(false);
         }
       } catch (error) {
@@ -183,7 +200,10 @@ export function useProjectStateFromUrl(
         "[useProjectStateFromUrl] User confirmed load, clearing autosave and loading project"
       );
       await clearAutosave(projectId);
-      setOverlays(pendingProjectDataRef.current);
+      setOverlays(pendingProjectDataRef.current.overlays);
+      if (pendingProjectDataRef.current.aspectRatio) {
+        setAspectRatio(pendingProjectDataRef.current.aspectRatio);
+      }
       pendingProjectDataRef.current = null;
     }
     setShowModal(false);
@@ -201,6 +221,7 @@ export function useProjectStateFromUrl(
 
   return {
     overlays,
+    aspectRatio,
     isLoading,
     showModal,
     onConfirmLoad,

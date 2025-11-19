@@ -24,10 +24,10 @@ export default function SimplePage() {
    * Landing site saves project: overlays sent to API
    * Then navigates to: /editor?projectId=456
    * 
-   * This hook fetches the project state and returns both overlays and loading state.
+   * This hook fetches the project state and returns overlays, aspect ratio, and loading state.
    * If there's existing autosave data, user will be prompted via modal to choose.
    */
-  const { overlays, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
+  const { overlays, aspectRatio, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
     useProjectStateFromUrl('projectId', PROJECT_ID);
 
   // Handle theme changes
@@ -73,6 +73,7 @@ export default function SimplePage() {
       <ReactVideoEditor
         projectId={PROJECT_ID}
         defaultOverlays={overlays as any}
+        defaultAspectRatio={aspectRatio || undefined}
         isLoadingProject={isLoading}
         fps={30}
         renderer={ssrRenderer}

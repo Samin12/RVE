@@ -87,7 +87,8 @@ export async function GET(request: Request) {
       projectId: id,
       hasOverlays: !!data.overlays,
       overlaysCount: data.overlays?.length || 0,
-      projectName: data.name || 'N/A'
+      projectName: data.name || 'N/A',
+      aspectRatio: data.aspect_ratio || 'N/A'
     });
     
     return NextResponse.json(data, { headers: rateLimitHeaders });
