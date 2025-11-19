@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { Button } from '../ui/button';
 
 interface MobileWarningModalProps {
   show: boolean;
@@ -36,20 +37,19 @@ export const MobileWarningModal: React.FC<MobileWarningModalProps> = ({ show }) 
 
   return (
     <div 
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0, 0, 0, 0.75)' }}
+      className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
     >
       <div 
-        className="bg-white dark:bg-gray-800 rounded-lg shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in duration-200"
+        className="bg-background border shadow-lg rounded-lg max-w-md w-full p-6 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg"
         role="dialog"
         aria-modal="true"
         aria-labelledby="mobile-warning-title"
       >
         {/* Icon */}
         <div className="flex justify-center mb-4">
-          <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center">
             <svg 
-              className="w-8 h-8 text-blue-600 dark:text-blue-400" 
+              className="w-8 h-8 text-muted-foreground" 
               fill="none" 
               stroke="currentColor" 
               viewBox="0 0 24 24"
@@ -67,36 +67,36 @@ export const MobileWarningModal: React.FC<MobileWarningModalProps> = ({ show }) 
         {/* Title */}
         <h2 
           id="mobile-warning-title"
-          className="text-xl font-semibold text-gray-900 dark:text-white text-center mb-3"
+          className="text-lg font-normal text-foreground text-center mb-2"
         >
           Hello there 👋
         </h2>
 
         {/* Message */}
-        <div className="text-gray-600 dark:text-gray-300 text-center space-y-3 mb-6">
-          <p className="text-base font-extralight">
-            React Video Editor actually works best as a <span className="font-normal text-gray-900 dark:text-white">desktop experience</span>.
+        <div className="text-sm font-extralight text-muted-foreground text-center space-y-2 mb-6">
+          <p>
+            React Video Editor works best as a <span className="font-extralight text-foreground">desktop experience</span>.
           </p>
-          <p className="text-sm font-extralight">
+          <p>
             You can still use it on your mobile device, but we&apos;ve reduced some features for a cleaner UI. 
             Keep in mind that performance depends on your mobile browser&apos;s capabilities.
           </p>
         </div>
 
         {/* Button */}
-        <button
+        <Button
           onClick={handleDismiss}
-          className="font-extralight w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-extralight py-3 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+          variant="default"
+          className="w-full"
         >
           Got it, let&apos;s continue!
-        </button>
+        </Button>
 
         {/* Small note */}
-        <p className="text-xs font-extralight text-gray-500 dark:text-gray-400 text-center mt-4">
+        <p className="text-xs font-extralight text-muted-foreground text-center mt-4">
           This message won&apos;t show again
         </p>
       </div>
     </div>
   );
 };
-

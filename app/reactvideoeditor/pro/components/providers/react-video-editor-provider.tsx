@@ -24,6 +24,9 @@ export interface ReactVideoEditorProviderProps {
   sidebarWidth?: string;
   sidebarIconWidth?: string;
   
+  // Loading State
+  isLoadingTemplate?: boolean; // Whether the template from URL is still loading
+  
   // Player Configuration
   playerRef?: React.RefObject<PlayerRef>; // External playerRef for manual control
   
@@ -87,6 +90,9 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
   sidebarWidth = "16rem",
   sidebarIconWidth = "3rem",
   
+  // Loading State
+  isLoadingTemplate = false,
+  
   // Player Configuration
   playerRef,
   
@@ -148,6 +154,7 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
               defaultOverlays={defaultOverlays}
               autoSaveInterval={autoSaveInterval}
               fps={fps}
+              isLoadingTemplate={isLoadingTemplate}
               {...(onSaving && { onSaving })}
               {...(onSaved && { onSaved })}
               {...(playerRef && { playerRef })}

@@ -6,9 +6,11 @@ import { HttpRenderer } from './reactvideoeditor/pro/utils/http-renderer';
 import { ReactVideoEditor } from './reactvideoeditor/pro/components/react-video-editor';
 import { createPexelsVideoAdaptor } from './reactvideoeditor/pro/adaptors/pexels-video-adaptor';
 import { createPexelsImageAdaptor } from './reactvideoeditor/pro/adaptors/pexels-image-adaptor';
-import { DEFAULT_OVERLAYS, SHOW_MOBILE_WARNING } from './constants';
+import { SHOW_MOBILE_WARNING } from './constants';
 import { CustomTheme } from './reactvideoeditor/pro/hooks/use-extended-theme-switcher';
 import { MobileWarningModal } from './reactvideoeditor/pro/components/shared/mobile-warning-modal';
+import { ProjectLoadConfirmModal } from './reactvideoeditor/pro/components/shared/project-load-confirm-modal';
+import { useProjectStateFromUrl } from './reactvideoeditor/pro/hooks/use-project-state-from-url';
 
 export default function SimplePage() {
   /**
@@ -16,6 +18,17 @@ export default function SimplePage() {
    * This must match the composition ID defined in the Remotion bundle.
    */
   const PROJECT_ID = "TestComponent";
+
+  /**
+   * Load project state from API via URL parameter.
+   * Landing site saves project: overlays sent to API
+   * Then navigates to: /editor?templateId=123 (or ?projectId=456, etc.)
+   * 
+   * This hook fetches the project state and returns both overlays and loading state.
+   * If there's existing autosave data, user will be prompted via modal to choose.
+   */
+  const { overlays, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
+    useProjectStateFromUrl('templateId', PROJECT_ID);
 
   // Handle theme changes
   const handleThemeChange = (themeId: string) => {
@@ -49,12 +62,18 @@ export default function SimplePage() {
   //   }), []
   // );
 
-    return (
+  return (
     <div className="w-full h-full fixed inset-0">
       <MobileWarningModal show={SHOW_MOBILE_WARNING} />
+      <ProjectLoadConfirmModal 
+        isVisible={showModal}
+        onConfirm={onConfirmLoad}
+        onCancel={onCancelLoad}
+      />
       <ReactVideoEditor
         projectId={PROJECT_ID}
-        defaultOverlays={DEFAULT_OVERLAYS as any}
+        defaultOverlays={overlays as any}
+        isLoadingTemplate={isLoading}
         fps={30}
         renderer={ssrRenderer}
         disabledPanels={[]}

@@ -23,6 +23,9 @@ interface EditorProviderProps {
   onSaving?: (saving: boolean) => void;
   onSaved?: (timestamp: number) => void;
   
+  // Loading State
+  isLoadingTemplate?: boolean; // Whether the template from URL is still loading
+  
   // Player Configuration
   playerRef?: React.RefObject<PlayerRef>; // External playerRef for manual control
   
@@ -65,6 +68,9 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   fps = 30,
   onSaving,
   onSaved,
+  
+  // Loading State
+  isLoadingTemplate = false,
   
   // Player Configuration
   playerRef: externalPlayerRef,
@@ -112,6 +118,27 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
     handleOverlayChange,
     resetOverlays,
   } = useOverlays(defaultOverlays);
+
+  // Update overlays when defaultOverlays change AND template is loading
+  // This ensures template overlays are applied when they finish loading
+  const previousDefaultOverlaysRef = useRef(defaultOverlays);
+  useEffect(() => {
+    // Only update if we're loading a template and defaultOverlays actually changed
+    if (isLoadingTemplate === false && 
+        defaultOverlays !== previousDefaultOverlaysRef.current &&
+        defaultOverlays.length > 0) {
+      
+      // Check if there's a templateId in URL (meaning we loaded a template)
+      const hasTemplateId = typeof window !== 'undefined' && 
+        new URLSearchParams(window.location.search).has('templateId');
+      
+      if (hasTemplateId) {
+        console.log('[EditorProvider] Template loaded, applying template overlays:', defaultOverlays.length);
+        setOverlays(defaultOverlays);
+      }
+    }
+    previousDefaultOverlaysRef.current = defaultOverlays;
+  }, [defaultOverlays, isLoadingTemplate, setOverlays]);
 
   const { isPlaying, currentFrame, playerRef: internalPlayerRef, togglePlayPause, formatTime, play, pause, seekTo } = useVideoPlayer(fps, externalPlayerRef);
   
@@ -198,6 +225,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   // Autosave functionality
   const { saveState, isInitialLoadComplete } = useAutosave(projectId, state, {
     interval: autoSaveInterval,
+    isLoadingTemplate, // Pass template loading state to prevent overwriting template overlays
     onLoad: (loadedState) => {
       // Apply loaded state to editor automatically
       if (loadedState.overlays) {
@@ -353,7 +381,8 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
     timelineItemHeight,
     setTimelineItemHeight,
     
-    isInitialLoadComplete, // Add this to context
+    // Combined loading state: wait for both autosave check AND template loading
+    isInitialLoadComplete: isInitialLoadComplete && !isLoadingTemplate,
   };
 
   return (

@@ -20,6 +20,12 @@ interface AutosaveOptions {
    * Function to call when an autosave is saved
    */
   onSave?: () => void;
+
+  /**
+   * Whether a template is currently loading from URL
+   * If true, autosave will wait before loading from IndexedDB
+   */
+  isLoadingTemplate?: boolean;
 }
 
 /**
@@ -35,23 +41,34 @@ export const useAutosave = (
   state: any,
   options: AutosaveOptions = {}
 ) => {
-  const { interval = 5000, onLoad, onSave } = options;
+  const { interval = 5000, onLoad, onSave, isLoadingTemplate = false } = options;
 
   const timerRef = useRef<any | null>(null);
   const lastSavedStateRef = useRef<string>("");
   const [hasCheckedForAutosave, setHasCheckedForAutosave] = useState(false);
   const [isInitialLoadComplete, setIsInitialLoadComplete] = useState(false);
 
-  // Automatically load saved state on mount, but only once
+  // Automatically load saved state on mount, but only once and after template loading completes
   useEffect(() => {
     const autoLoadState = async () => {
       if (hasCheckedForAutosave) return;
 
+      // Wait for template loading to complete before loading from IndexedDB
+      // This ensures template overlays take precedence over saved state
+      if (isLoadingTemplate) {
+        console.log('[Autosave] Waiting for template to load before checking IndexedDB...');
+        return;
+      }
+
       try {
+        console.log('[Autosave] Checking for saved state in IndexedDB...');
         const loadedState = await loadEditorState(projectId);
         
         if (loadedState && onLoad) {
+          console.log('[Autosave] Restored saved state from IndexedDB');
           onLoad(loadedState);
+        } else {
+          console.log('[Autosave] No saved state found in IndexedDB');
         }
         setHasCheckedForAutosave(true);
         setIsInitialLoadComplete(true);
@@ -64,7 +81,7 @@ export const useAutosave = (
     };
 
     autoLoadState();
-  }, [projectId, onLoad, hasCheckedForAutosave]);
+  }, [projectId, onLoad, hasCheckedForAutosave, isLoadingTemplate]);
 
   // Set up autosave timer
   useEffect(() => {
