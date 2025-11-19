@@ -1,33 +1,33 @@
 import { NextResponse } from "next/server";
 
 /**
- * Local API proxy endpoint for fetching video templates.
+ * Local API proxy endpoint for fetching video projects.
  * 
  * ## Purpose:
- * This endpoint acts as a secure proxy between your frontend and your external templates API.
+ * This endpoint acts as a secure proxy between your frontend and your external projects API.
  * It keeps API keys secure on the server-side and prevents CORS issues.
  * 
  * ## Configuration Required:
  * Set these environment variables in your `.env.local` file:
  * 
  * ```env
- * # Your external templates API endpoint
- * NEXT_PUBLIC_TEMPLATES_API_URL=https://www.reactvideoeditor.com/api/templates
+ * # Your external projects API endpoint
+ * NEXT_PUBLIC_PROJECTS_API_URL=https://www.reactvideoeditor.com/api/projects
  * 
  * # Your API key for authentication (keep this secret!)
- * TEMPLATES_API_KEY=your-api-key-here
+ * PROJECTS_API_KEY=your-api-key-here
  * ```
  * 
  * ## How it works:
- * 1. Frontend calls: GET /api/templates?id=123
+ * 1. Frontend calls: GET /api/projects?id=123
  * 2. This endpoint receives the request
  * 3. It forwards the request to your external API with the x-api-key header
  * 4. Returns the response back to the frontend
  * 
  * ## Usage from frontend:
  * ```typescript
- * const response = await fetch('/api/templates?id=11127c3f-9081-470f-a46e-c6063a3bfd90');
- * const template = await response.json();
+ * const response = await fetch('/api/projects?id=11127c3f-9081-470f-a46e-c6063a3bfd90');
+ * const project = await response.json();
  * ```
  */
 export async function GET(request: Request) {
@@ -36,11 +36,11 @@ export async function GET(request: Request) {
     const id = searchParams.get("id");
     
     // Build the external API URL from environment variables
-    const externalApiUrl = process.env.NEXT_PUBLIC_TEMPLATES_API_URL || "https://www.reactvideoeditor.com/api/templates";
-    const apiKey = process.env.TEMPLATES_API_KEY;
+    const externalApiUrl = process.env.NEXT_PUBLIC_PROJECTS_API_URL || "https://www.reactvideoeditor.com/api/templates";
+    const apiKey = process.env.PROJECTS_API_KEY;
     
     if (!apiKey) {
-      console.error("[Templates API] TEMPLATES_API_KEY environment variable is not set");
+      console.error("[Projects API] PROJECTS_API_KEY environment variable is not set");
       return NextResponse.json(
         { error: "API configuration error" },
         { status: 500 }
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
       url.searchParams.set("id", id);
     }
     
-    console.log(`[Templates API] Fetching from external API: ${url.toString()}`);
+    console.log(`[Projects API] Fetching from external API: ${url.toString()}`);
     
     // Fetch from external API with authentication
     const response = await fetch(url.toString(), {
@@ -74,28 +74,28 @@ export async function GET(request: Request) {
     
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`[Templates API] External API returned ${response.status}: ${errorText}`);
+      console.error(`[Projects API] External API returned ${response.status}: ${errorText}`);
       
       return NextResponse.json(
-        { error: `Failed to fetch template: ${response.statusText}` },
+        { error: `Failed to fetch project state: ${response.statusText}` },
         { status: response.status, headers: rateLimitHeaders }
       );
     }
     
     const data = await response.json();
-    console.log(`[Templates API] Successfully fetched template data:`, {
-      templateId: id,
+    console.log(`[Projects API] Successfully fetched project state data:`, {
+      projectId: id,
       hasOverlays: !!data.overlays,
       overlaysCount: data.overlays?.length || 0,
-      templateName: data.name || 'N/A'
+      projectName: data.name || 'N/A'
     });
     
     return NextResponse.json(data, { headers: rateLimitHeaders });
     
   } catch (error) {
-    console.error("[Templates API] Error:", error);
+    console.error("[Projects API] Error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch templates" },
+      { error: "Failed to fetch project state" },
       { status: 500 }
     );
   }

@@ -7,19 +7,19 @@ import { DEFAULT_OVERLAYS } from "app/constants";
  * Custom hook to load project state (overlays) from API via URL parameter.
  *
  * ## How it works:
- * 1. Reads a project ID from URL query parameters (e.g., ?templateId=123, ?projectId=456)
- * 2. Calls the local Next.js API route: GET /api/templates?id={id}
+ * 1. Reads a project ID from URL query parameters (e.g., ?projectId=456)
+ * 2. Calls the local Next.js API route: GET /api/projects?id={id}
  * 3. The local API route proxies the request to your external API
  * 4. Returns the overlays to initialize the editor state
  * 5. If there's existing autosaved work, shows a confirmation modal
  *
  * ## Setup Required:
  * You need to configure your external API in your environment variables:
- * - `NEXT_PUBLIC_TEMPLATES_API_URL`: Your external API endpoint
- * - `TEMPLATES_API_KEY`: Your API key for authentication (kept secure server-side)
- * - `NEXT_PUBLIC_DISABLE_TEMPLATE_LOADING`: Set to 'true' to disable this feature
+ * - `NEXT_PUBLIC_PROJECTS_API_URL`: Your external API endpoint
+ * - `PROJECTS_API_KEY`: Your API key for authentication (kept secure server-side)
+ * - `NEXT_PUBLIC_DISABLE_PROJECT_LOADING`: Set to 'true' to disable this feature
  *
- * The API proxy is located at: `/app/api/templates/route.ts`
+ * The API proxy is located at: `/app/api/projects/route.ts`
  *
  * ## Expected API Response Format:
  * ```json
@@ -37,21 +37,21 @@ import { DEFAULT_OVERLAYS } from "app/constants";
  * ```typescript
  * // In your React component:
  * const { overlays, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
- *   useProjectStateFromUrl([], 'templateId', 'MyProject');
+ *   useProjectStateFromUrl([], 'projectId', 'MyProject');
  *
  * // Wait for loading before rendering:
  * if (isLoading) return <div>Loading project...</div>;
  *
  * // Navigate to editor with project state:
- * window.location.href = `/editor?templateId=11127c3f-9081-470f-a46e-c6063a3bfd90`;
+ * window.location.href = `/editor?projectId=11127c3f-9081-470f-a46e-c6063a3bfd90`;
  * ```
  *
- * @param paramName - Name of the URL parameter to read (e.g., 'templateId', 'projectId')
+ * @param paramName - Name of the URL parameter to read (e.g., 'projectId')
  * @param projectId - Project ID for autosave checking
  * @returns Object containing overlays, loading state, and modal controls
  */
 export function useProjectStateFromUrl(
-  paramName: string = "templateId",
+  paramName: string = "projectId",
   projectId: string = "TestComponent"
 ): {
   overlays: Overlay[];
@@ -85,7 +85,7 @@ export function useProjectStateFromUrl(
 
     // Check if project loading is disabled via environment variable
     const isDisabled =
-      process.env.NEXT_PUBLIC_DISABLE_TEMPLATE_LOADING === "true";
+      process.env.NEXT_PUBLIC_DISABLE_PROJECT_LOADING === "true";
 
     if (isDisabled) {
       console.log(
@@ -116,7 +116,7 @@ export function useProjectStateFromUrl(
         );
 
         // Fetch project state from API
-        const response = await fetch(`/api/templates?id=${paramValue}`);
+        const response = await fetch(`/api/projects?id=${paramValue}`);
 
         if (!response.ok) {
           console.warn(

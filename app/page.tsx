@@ -22,13 +22,13 @@ export default function SimplePage() {
   /**
    * Load project state from API via URL parameter.
    * Landing site saves project: overlays sent to API
-   * Then navigates to: /editor?templateId=123 (or ?projectId=456, etc.)
+   * Then navigates to: /editor?projectId=456
    * 
    * This hook fetches the project state and returns both overlays and loading state.
    * If there's existing autosave data, user will be prompted via modal to choose.
    */
   const { overlays, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
-    useProjectStateFromUrl('templateId', PROJECT_ID);
+    useProjectStateFromUrl('projectId', PROJECT_ID);
 
   // Handle theme changes
   const handleThemeChange = (themeId: string) => {
@@ -73,7 +73,7 @@ export default function SimplePage() {
       <ReactVideoEditor
         projectId={PROJECT_ID}
         defaultOverlays={overlays as any}
-        isLoadingTemplate={isLoading}
+        isLoadingProject={isLoading}
         fps={30}
         renderer={ssrRenderer}
         disabledPanels={[]}

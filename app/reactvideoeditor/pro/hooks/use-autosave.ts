@@ -22,10 +22,10 @@ interface AutosaveOptions {
   onSave?: () => void;
 
   /**
-   * Whether a template is currently loading from URL
+   * Whether a project is currently loading from URL
    * If true, autosave will wait before loading from IndexedDB
    */
-  isLoadingTemplate?: boolean;
+  isLoadingProject?: boolean;
 }
 
 /**
@@ -41,22 +41,22 @@ export const useAutosave = (
   state: any,
   options: AutosaveOptions = {}
 ) => {
-  const { interval = 5000, onLoad, onSave, isLoadingTemplate = false } = options;
+  const { interval = 5000, onLoad, onSave, isLoadingProject = false } = options;
 
   const timerRef = useRef<any | null>(null);
   const lastSavedStateRef = useRef<string>("");
   const [hasCheckedForAutosave, setHasCheckedForAutosave] = useState(false);
   const [isInitialLoadComplete, setIsInitialLoadComplete] = useState(false);
 
-  // Automatically load saved state on mount, but only once and after template loading completes
+  // Automatically load saved state on mount, but only once and after project loading completes
   useEffect(() => {
     const autoLoadState = async () => {
       if (hasCheckedForAutosave) return;
 
-      // Wait for template loading to complete before loading from IndexedDB
-      // This ensures template overlays take precedence over saved state
-      if (isLoadingTemplate) {
-        console.log('[Autosave] Waiting for template to load before checking IndexedDB...');
+      // Wait for project loading to complete before loading from IndexedDB
+      // This ensures project overlays take precedence over saved state
+      if (isLoadingProject) {
+        console.log('[Autosave] Waiting for project to load before checking IndexedDB...');
         return;
       }
 
@@ -81,7 +81,7 @@ export const useAutosave = (
     };
 
     autoLoadState();
-  }, [projectId, onLoad, hasCheckedForAutosave, isLoadingTemplate]);
+  }, [projectId, onLoad, hasCheckedForAutosave, isLoadingProject]);
 
   // Set up autosave timer
   useEffect(() => {
