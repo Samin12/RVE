@@ -25,22 +25,26 @@ export const useTimelineInteractions = (timelineRef: React.RefObject<HTMLDivElem
       
       // Throttle using requestAnimationFrame for smooth 60fps updates
       throttleRef.current = requestAnimationFrame(() => {
-        const element = timelineRef.current;
-        if (!element) return;
+        // USE THE EXACT SAME LOGIC AS TIMELINE-MARKERS CLICK HANDLING!
+        // Find the timeline-markers-container element (same as what markers use)
+        const container = document.querySelector('.timeline-markers-container') as HTMLElement;
+        if (!container) return;
         
-        const rect = element.getBoundingClientRect();
-        const position = calculateMousePosition(e.clientX, rect);
+        const rect = container.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const clickPosition = x / rect.width;
+        
+        // Convert to percentage (0-100)
+        const position = Math.max(0, Math.min(100, clickPosition * 100));
         
         // Only update if position has changed significantly
         if (lastPositionRef.current === null || Math.abs(position - lastPositionRef.current) > 0.1) {
           // Update CSS custom property directly - NO REACT RE-RENDER!
-          // Use higher precision for positioning at high zoom levels
-          const zoomScale = parseFloat(element.style.width || '100') / 100;
-          const precision = zoomScale > 10 ? 6 : zoomScale > 5 ? 4 : 2;
+          const precision = 2;
           
           // Find the root timeline container (parent of both tracks and overlay)
-          // Navigate up: timelineRef -> tracks-scroll-container -> root
-          const rootContainer = element.parentElement?.parentElement;
+          const element = timelineRef.current;
+          const rootContainer = element?.parentElement?.parentElement;
           if (rootContainer) {
             rootContainer.style.setProperty('--ghost-marker-position', `${position.toFixed(precision)}%`);
             rootContainer.style.setProperty('--ghost-marker-visible', '1');
