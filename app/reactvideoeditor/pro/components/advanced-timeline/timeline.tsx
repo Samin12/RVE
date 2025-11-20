@@ -9,7 +9,8 @@ import {
   useTimelineOperations,
   useTimelineHistory,
   useTimelineShortcuts,
-  useMobileDetection
+  useMobileDetection,
+  useTimelineScrollSync
 } from './hooks';
 import { useTimelineStore } from './stores';
 import { TimelineProps, TimelineRef } from './types';
@@ -81,6 +82,8 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   aspectRatio,
   onAspectRatioChange,
   showAspectRatioControls = true,
+  // Visibility controls
+  onCollapseChange,
   // Debug export
   overlays = [],
 }, ref) => {
@@ -200,6 +203,17 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   const handleContextMenuOpenChange = useCallback((isOpen: boolean) => {
     setIsContextMenuOpen(isOpen);
   }, []);
+
+  // Manage timeline collapse state
+  const [isTimelineCollapsed, setIsTimelineCollapsed] = useState(false);
+  
+  const handleToggleCollapse = useCallback(() => {
+    setIsTimelineCollapsed(prev => {
+      const newValue = !prev;
+      onCollapseChange?.(newValue);
+      return newValue;
+    });
+  }, [onCollapseChange]);
 
   // Combined handlers that call both internal and external callbacks
   const handleCombinedItemMove = useCallback((itemId: string, newStart: number, newEnd: number, newTrackId: string) => {
@@ -334,8 +348,11 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     return () => element.removeEventListener("wheel", handleWheelZoom);
   }, [handleWheelZoom]);
 
+  // Synchronize scroll between timeline components
+  useTimelineScrollSync({ tracks });
+
   return (
-    <div className="timeline-container bg-background">
+    <div className="timeline-container bg-background flex flex-col h-full overflow-hidden">
       <TimelineHeader 
         totalDuration={compositionDuration}
         currentTime={currentTime}
@@ -365,10 +382,15 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         onAspectRatioChange={onAspectRatioChange}
         showAspectRatioControls={showAspectRatioControls}
         overlays={overlays}
+        isCollapsed={isTimelineCollapsed}
+        onToggleCollapse={handleToggleCollapse}
       />
       
-      {/* Tracks container */}
-      <div className="timeline-tracks-wrapper flex scrollbar-hide">
+      {/* Tracks container - flex layout with scroll */}
+      <div 
+        className="timeline-tracks-wrapper flex flex-1 overflow-hidden"
+        style={{ display: isTimelineCollapsed ? 'none' : 'flex' }}
+      >
         <div className="hidden md:block">
           <TimelineTrackHandles 
             tracks={tracks} 
@@ -381,7 +403,7 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
           />
         </div>
         
-        <div className="timeline-content flex-1 relative overflow-visible bg-surface scrollbar-hide">
+        <div className="timeline-content flex-1 relative bg-surface overflow-auto">
           <TimelineContent
             tracks={tracks}
             totalDuration={compositionDuration}

@@ -3,12 +3,14 @@ import Timeline from '../../advanced-timeline/timeline';
 import { TimelineTrack } from '../../advanced-timeline/types';
 
 import { useEditorContext } from '../../../contexts/editor-context';
+import { useEditorSidebar } from '../../../contexts/sidebar-context';
 
 import { useTimelineTransforms } from './hooks/use-timeline-transforms';
 import { useTimelineHandlers } from './hooks/use-timeline-handlers';
+import { useTimelineResize } from './hooks/use-timeline-resize';
+import { TimelineResizeHandle } from './components';
 import { Overlay, TextOverlay, CaptionOverlay, OverlayType } from '../../../types';
 import { FPS } from '../../../../../constants';
-import { useEditorSidebar } from '../../../contexts/sidebar-context';
 
 interface TimelineSectionProps {
   className?: string;
@@ -28,6 +30,9 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
   
   /** Ref to track last processed overlays to prevent unnecessary re-renders */
   const lastProcessedOverlaysRef = React.useRef<Overlay[]>([]);
+
+  /** State for timeline collapse */
+  const [isTimelineCollapsed, setIsTimelineCollapsed] = React.useState(false);
 
   /** Get editor context values */
   const {
@@ -195,40 +200,67 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
     }
   }, [isPlaying, togglePlayPause]);
 
+  // Timeline resize functionality
+  const { bottomHeight, isResizing, handleMouseDown } = useTimelineResize({
+    overlays,
+  });
+
+  // Collapse handler
+  const handleCollapseChange = React.useCallback((collapsed: boolean) => {
+    setIsTimelineCollapsed(collapsed);
+  }, []);
+
+  // Calculate effective height based on collapse state
+  const HEADER_HEIGHT = 57; // Height of timeline header
+  const effectiveHeight = isTimelineCollapsed ? HEADER_HEIGHT : bottomHeight;
+
   return (
-      <Timeline
-        tracks={timelineTracks}
-        totalDuration={durationInFrames / FPS} // Convert frames to seconds
-        currentFrame={currentFrame}
-        fps={FPS}
-        onFrameChange={handleTimelineFrameChange}
-        onItemMove={handleItemMove}
-        onItemResize={handleItemResize}
-        onItemSelect={handleItemSelect}
-        onSelectedItemsChange={handleSelectedItemsChange}
-        onDeleteItems={handleDeleteItems}
-        onDuplicateItems={handleDuplicateItems}
-        onSplitItems={handleSplitItems}
-        selectedItemIds={selectedOverlayIds.filter((id): id is number => typeof id === 'number' && !isNaN(id)).map((id: number) => id.toString())}
-        onTracksChange={handleTracksChange}
-        onNewItemDrop={handleNewItemDrop}
-        showZoomControls={true}
-        showTimelineGuidelines={true}
-        enableTrackDrag={true}
-        enableMagneticTrack={true}
-        enableTrackDelete={true}
-        showPlaybackControls={true}
-        isPlaying={isPlaying}
-        hideItemsOnDrag={true}
-        onPlay={handlePlay}
-        onPause={handlePause}
-        playbackRate={playbackRate}
-        setPlaybackRate={setPlaybackRate}
-        showUndoRedoControls={true}
-        aspectRatio={aspectRatio}
-        onAspectRatioChange={setAspectRatio}
-        showAspectRatioControls={true}
-        overlays={overlays}
-      />
+    <>
+      <TimelineResizeHandle onMouseDown={handleMouseDown} isResizing={isResizing} />
+
+      {/* Timeline Section with controlled height */}
+      <div 
+        style={{ 
+          height: `${effectiveHeight}px`,
+        }}
+        className="flex flex-col overflow-hidden"
+      >
+        <Timeline
+          tracks={timelineTracks}
+          totalDuration={durationInFrames / FPS} // Convert frames to seconds
+          currentFrame={currentFrame}
+          fps={FPS}
+          onFrameChange={handleTimelineFrameChange}
+          onItemMove={handleItemMove}
+          onItemResize={handleItemResize}
+          onItemSelect={handleItemSelect}
+          onSelectedItemsChange={handleSelectedItemsChange}
+          onDeleteItems={handleDeleteItems}
+          onDuplicateItems={handleDuplicateItems}
+          onSplitItems={handleSplitItems}
+          selectedItemIds={selectedOverlayIds.filter((id): id is number => typeof id === 'number' && !isNaN(id)).map((id: number) => id.toString())}
+          onTracksChange={handleTracksChange}
+          onNewItemDrop={handleNewItemDrop}
+          showZoomControls={true}
+          showTimelineGuidelines={true}
+          enableTrackDrag={true}
+          enableMagneticTrack={true}
+          enableTrackDelete={true}
+          showPlaybackControls={true}
+          isPlaying={isPlaying}
+          hideItemsOnDrag={true}
+          onPlay={handlePlay}
+          onPause={handlePause}
+          playbackRate={playbackRate}
+          setPlaybackRate={setPlaybackRate}
+          showUndoRedoControls={true}
+          aspectRatio={aspectRatio}
+          onAspectRatioChange={setAspectRatio}
+          showAspectRatioControls={true}
+          onCollapseChange={handleCollapseChange}
+          overlays={overlays}
+        />
+      </div>
+    </>
   );
 }; 

@@ -4,6 +4,7 @@ export { TimelineContent } from './timeline-content';
 export { TimelineGhostElement } from './timeline-ghost-element';
 export { TimelineGapIndicator } from './timeline-gap-indicator';
 export { TimelineMarkers } from './timeline-markers';
+export { TimelineMarkersSection } from './timeline-markers-section';
 export { TimelineMarker } from './timeline-marker';
 export { TimelineGhostMarker } from './timeline-ghost-marker';
 export { TimelineTrackHandles } from './timeline-track-handles';

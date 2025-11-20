@@ -118,7 +118,8 @@ export const useMarqueeSelection = ({
               // Calculate item position
               const itemLeftPx = (item.start / totalDuration) * containerWidth;
               const itemRightPx = (item.end / totalDuration) * containerWidth;
-              const itemTopPx = TIMELINE_CONSTANTS.MARKERS_HEIGHT + trackIndex * TIMELINE_CONSTANTS.TRACK_HEIGHT;
+              // NOTE: Markers are now in separate container, so Y position is relative to tracks only (no MARKERS_HEIGHT offset)
+              const itemTopPx = trackIndex * TIMELINE_CONSTANTS.TRACK_HEIGHT;
               const itemBottomPx = itemTopPx + TIMELINE_CONSTANTS.TRACK_HEIGHT;
 
               // Check if item overlaps with marquee

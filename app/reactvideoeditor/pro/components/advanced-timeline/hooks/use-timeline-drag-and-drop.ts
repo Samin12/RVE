@@ -634,7 +634,8 @@ export const useTimelineDragAndDrop = ({
       const contentRect = timelineRef.current.getBoundingClientRect();
       const contentScrollTop = (timelineRef.current as HTMLDivElement).scrollTop || 0;
       const yWithinContent = clientY - contentRect.top + contentScrollTop;
-      const yWithinTracks = yWithinContent - TIMELINE_CONSTANTS.MARKERS_HEIGHT;
+      // NOTE: Markers are now in a separate container, so yWithinContent is already relative to tracks
+      const yWithinTracks = yWithinContent;
       const positionInRows = yWithinTracks / TIMELINE_CONSTANTS.TRACK_HEIGHT;
       const nearestBoundary = Math.round(positionInRows);
       const distanceToBoundary = Math.abs(positionInRows - nearestBoundary);

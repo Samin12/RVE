@@ -91,8 +91,8 @@ export const useNewItemDrag = ({
       );
 
       // Calculate track index
-      const headerHeight = TIMELINE_CONSTANTS.MARKERS_HEIGHT;
-      const adjustedY = Math.max(0, relativeY - headerHeight);
+      // NOTE: Markers are now in a separate container, so relativeY is already relative to tracks
+      const adjustedY = Math.max(0, relativeY);
       const trackHeight = TIMELINE_CONSTANTS.TRACK_HEIGHT;
       const trackIndex = Math.max(
         0,

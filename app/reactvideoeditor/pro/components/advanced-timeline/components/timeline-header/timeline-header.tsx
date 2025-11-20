@@ -1,5 +1,6 @@
 import React from 'react';
 import { format, addSeconds } from 'date-fns';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ZoomControls } from './zoom-controls';
 import { PlaybackControls } from './playback-controls';
 import { SplittingToggle } from './splitting-toggle';
@@ -44,6 +45,9 @@ interface TimelineHeaderProps {
   aspectRatio?: AspectRatio;
   onAspectRatioChange?: (ratio: AspectRatio) => void;
   showAspectRatioControls?: boolean;
+  // Visibility controls
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
   // Debug export
   overlays?: Overlay[];
 }
@@ -74,6 +78,8 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
   aspectRatio = "16:9",
   onAspectRatioChange,
   showAspectRatioControls = true,
+  isCollapsed = false,
+  onToggleCollapse,
   // overlays = [],
 }) => {
   const formatTime = (timeInSeconds: number) => {
@@ -186,6 +192,17 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
             
             setZoomScale={setZoomScale}
           />
+        )}
+        
+        {onToggleCollapse && (
+          <button
+            onClick={onToggleCollapse}
+            className="p-1.5 hover:bg-secondary rounded-md transition-colors text-foreground"
+            title={isCollapsed ? "Expand Timeline" : "Collapse Timeline"}
+            type="button"
+          >
+            {isCollapsed ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         )}
       </div>
     </div>
