@@ -31,6 +31,9 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
   /** Ref to track last processed overlays to prevent unnecessary re-renders */
   const lastProcessedOverlaysRef = React.useRef<Overlay[]>([]);
 
+  /** State for timeline collapse */
+  const [isTimelineCollapsed, setIsTimelineCollapsed] = React.useState(false);
+
   /** Get editor context values */
   const {
     overlays,
@@ -202,6 +205,15 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
     overlays,
   });
 
+  // Collapse handler
+  const handleCollapseChange = React.useCallback((collapsed: boolean) => {
+    setIsTimelineCollapsed(collapsed);
+  }, []);
+
+  // Calculate effective height based on collapse state
+  const HEADER_HEIGHT = 57; // Height of timeline header
+  const effectiveHeight = isTimelineCollapsed ? HEADER_HEIGHT : bottomHeight;
+
   return (
     <>
       <TimelineResizeHandle onMouseDown={handleMouseDown} isResizing={isResizing} />
@@ -209,9 +221,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
       {/* Timeline Section with controlled height */}
       <div 
         style={{ 
-          height: `${bottomHeight}px`,
-          minHeight: `${bottomHeight}px`,
-          maxHeight: `${bottomHeight}px`,
+          height: `${effectiveHeight}px`,
         }}
         className="flex flex-col overflow-hidden"
       >
@@ -247,6 +257,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
           aspectRatio={aspectRatio}
           onAspectRatioChange={setAspectRatio}
           showAspectRatioControls={true}
+          onCollapseChange={handleCollapseChange}
           overlays={overlays}
         />
       </div>

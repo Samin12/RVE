@@ -82,6 +82,8 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   aspectRatio,
   onAspectRatioChange,
   showAspectRatioControls = true,
+  // Visibility controls
+  onCollapseChange,
   // Debug export
   overlays = [],
 }, ref) => {
@@ -201,6 +203,17 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   const handleContextMenuOpenChange = useCallback((isOpen: boolean) => {
     setIsContextMenuOpen(isOpen);
   }, []);
+
+  // Manage timeline collapse state
+  const [isTimelineCollapsed, setIsTimelineCollapsed] = useState(false);
+  
+  const handleToggleCollapse = useCallback(() => {
+    setIsTimelineCollapsed(prev => {
+      const newValue = !prev;
+      onCollapseChange?.(newValue);
+      return newValue;
+    });
+  }, [onCollapseChange]);
 
   // Combined handlers that call both internal and external callbacks
   const handleCombinedItemMove = useCallback((itemId: string, newStart: number, newEnd: number, newTrackId: string) => {
@@ -369,10 +382,15 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         onAspectRatioChange={onAspectRatioChange}
         showAspectRatioControls={showAspectRatioControls}
         overlays={overlays}
+        isCollapsed={isTimelineCollapsed}
+        onToggleCollapse={handleToggleCollapse}
       />
       
       {/* Tracks container - flex layout with scroll */}
-      <div className="timeline-tracks-wrapper flex flex-1 overflow-hidden">
+      <div 
+        className="timeline-tracks-wrapper flex flex-1 overflow-hidden"
+        style={{ display: isTimelineCollapsed ? 'none' : 'flex' }}
+      >
         <div className="hidden md:block">
           <TimelineTrackHandles 
             tracks={tracks} 

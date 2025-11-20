@@ -97,6 +97,8 @@ export interface TimelineProps {
   aspectRatio?: AspectRatio; // Current aspect ratio
   onAspectRatioChange?: (ratio: AspectRatio) => void; // Callback when aspect ratio changes
   showAspectRatioControls?: boolean; // Whether to show aspect ratio dropdown (default: false)
+  // Visibility controls
+  onCollapseChange?: (collapsed: boolean) => void; // Callback when timeline collapsed state changes
   // Debug export
   overlays?: Overlay[]; // Overlays data for debug export
 }
