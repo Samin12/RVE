@@ -1,5 +1,4 @@
 import { useState, useCallback, useRef } from 'react';
-import { calculateMousePosition } from '../utils';
 
 /**
  * Custom hook to handle timeline mouse interactions

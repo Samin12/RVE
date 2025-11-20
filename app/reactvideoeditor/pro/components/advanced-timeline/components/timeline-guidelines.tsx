@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { TimelineTrack, TimelineItem } from '../types';
-import { TIMELINE_CONSTANTS } from '../constants';
 
 interface TimelineGuidelinesProps {
   tracks: TimelineTrack[];
