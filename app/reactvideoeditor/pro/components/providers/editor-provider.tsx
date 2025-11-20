@@ -6,7 +6,7 @@ import { useVideoPlayer } from "../../hooks/use-video-player";
 import { useCompositionDuration } from "../../hooks/use-composition-duration";
 import { useAutosave } from "../../hooks/use-autosave";
 import { useAspectRatio } from "../../hooks/use-aspect-ratio";
-import { Overlay, CaptionStyles } from "../../types";
+import { Overlay, CaptionStyles, AspectRatio } from "../../types";
 
 import { useRendering } from "../../hooks/use-rendering";
 import { useRenderer } from "../../contexts/renderer-context";
@@ -18,10 +18,14 @@ interface EditorProviderProps {
   children: React.ReactNode;
   projectId: string;
   defaultOverlays?: Overlay[];
+  defaultAspectRatio?: AspectRatio;
   autoSaveInterval?: number;
   fps?: number;
   onSaving?: (saving: boolean) => void;
   onSaved?: (timestamp: number) => void;
+  
+  // Loading State
+  isLoadingProject?: boolean; // Whether the project from URL is still loading
   
   // Player Configuration
   playerRef?: React.RefObject<PlayerRef>; // External playerRef for manual control
@@ -61,10 +65,14 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   children,
   projectId,
   defaultOverlays = [],
+  defaultAspectRatio,
   autoSaveInterval = 10000,
   fps = 30,
   onSaving,
   onSaved,
+  
+  // Loading State
+  isLoadingProject = false,
   
   // Player Configuration
   playerRef: externalPlayerRef,
@@ -113,6 +121,27 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
     resetOverlays,
   } = useOverlays(defaultOverlays);
 
+  // Update overlays when defaultOverlays change AND project is loading
+  // This ensures project overlays are applied when they finish loading
+  const previousDefaultOverlaysRef = useRef(defaultOverlays);
+  useEffect(() => {
+    // Only update if we're loading a project and defaultOverlays actually changed
+    if (isLoadingProject === false && 
+        defaultOverlays !== previousDefaultOverlaysRef.current &&
+        defaultOverlays.length > 0) {
+      
+      // Check if there's a projectId in URL (meaning we loaded a project)
+      const hasProjectId = typeof window !== 'undefined' && 
+        new URLSearchParams(window.location.search).has('projectId');
+      
+      if (hasProjectId) {
+        console.log('[EditorProvider] Project loaded, applying project overlays:', defaultOverlays.length);
+        setOverlays(defaultOverlays);
+      }
+    }
+    previousDefaultOverlaysRef.current = defaultOverlays;
+  }, [defaultOverlays, isLoadingProject, setOverlays]);
+
   const { isPlaying, currentFrame, playerRef: internalPlayerRef, togglePlayPause, formatTime, play, pause, seekTo } = useVideoPlayer(fps, externalPlayerRef);
   
   // Use external playerRef if provided, otherwise use internal one
@@ -126,10 +155,35 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   const { durationInFrames, durationInSeconds } = useCompositionDuration(overlays, fps);
   
   
-  const { aspectRatio, setAspectRatio: setAspectRatioBase, playerDimensions, updatePlayerDimensions, getAspectRatioDimensions } = useAspectRatio();
+  const { aspectRatio, setAspectRatio: setAspectRatioBase, playerDimensions, updatePlayerDimensions, getAspectRatioDimensions } = useAspectRatio(defaultAspectRatio);
   
   // Track previous canvas dimensions for aspect ratio transformations
   const previousDimensionsRef = useRef(getAspectRatioDimensions());
+  
+  // Update aspect ratio when defaultAspectRatio changes AND project is loading
+  // This ensures project aspect ratio is applied when it finishes loading
+  const previousDefaultAspectRatioRef = useRef(defaultAspectRatio);
+  useEffect(() => {
+    // Only update if we're loading a project and defaultAspectRatio actually changed
+    if (isLoadingProject === false && 
+        defaultAspectRatio !== previousDefaultAspectRatioRef.current &&
+        defaultAspectRatio) {
+      
+      // Check if there's a projectId in URL (meaning we loaded a project)
+      const hasProjectId = typeof window !== 'undefined' && 
+        new URLSearchParams(window.location.search).has('projectId');
+      
+      if (hasProjectId) {
+        console.log('[EditorProvider] Project loaded, applying project aspect ratio:', defaultAspectRatio);
+        // Use the base setter directly to avoid transformation (project overlays are already correct for this ratio)
+        setAspectRatioBase(defaultAspectRatio);
+        
+        // Update the previous dimensions ref to match the loaded aspect ratio
+        previousDimensionsRef.current = getDimensionsForAspectRatio(defaultAspectRatio);
+      }
+    }
+    previousDefaultAspectRatioRef.current = defaultAspectRatio;
+  }, [defaultAspectRatio, isLoadingProject, setAspectRatioBase]);
   
   // Wrapped setAspectRatio that transforms overlays when aspect ratio changes
   const setAspectRatio = useCallback((newRatio: typeof aspectRatio) => {
@@ -198,6 +252,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   // Autosave functionality
   const { saveState, isInitialLoadComplete } = useAutosave(projectId, state, {
     interval: autoSaveInterval,
+    isLoadingProject, // Pass project loading state to prevent overwriting project overlays
     onLoad: (loadedState) => {
       // Apply loaded state to editor automatically
       if (loadedState.overlays) {
@@ -353,7 +408,8 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
     timelineItemHeight,
     setTimelineItemHeight,
     
-    isInitialLoadComplete, // Add this to context
+    // Combined loading state: wait for both autosave check AND project loading
+    isInitialLoadComplete: isInitialLoadComplete && !isLoadingProject,
   };
 
   return (

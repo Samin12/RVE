@@ -6,7 +6,7 @@ import { LocalMediaProvider } from "../../contexts/local-media-context";
 import { SidebarProvider as EditorSidebarProvider } from "../../contexts/sidebar-context";
 import { MediaAdaptorProvider } from "../../contexts/media-adaptor-context";
 import { ThemeProvider } from "../../contexts/theme-context";
-import { Overlay } from "../../types";
+import { Overlay, AspectRatio } from "../../types";
 import { VideoRenderer } from "../../types/renderer";
 import { PlayerRef } from "@remotion/player";
 import { OverlayAdaptors } from "../../types/overlay-adaptors";
@@ -16,6 +16,7 @@ export interface ReactVideoEditorProviderProps {
   children: React.ReactNode;
   projectId: string;
   defaultOverlays?: Overlay[];
+  defaultAspectRatio?: AspectRatio;
   autoSaveInterval?: number;
   fps?: number;
   renderer: VideoRenderer;
@@ -23,6 +24,9 @@ export interface ReactVideoEditorProviderProps {
   onSaved?: (timestamp: number) => void;
   sidebarWidth?: string;
   sidebarIconWidth?: string;
+  
+  // Loading State
+  isLoadingProject?: boolean; // Whether the project from URL is still loading
   
   // Player Configuration
   playerRef?: React.RefObject<PlayerRef>; // External playerRef for manual control
@@ -79,6 +83,7 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
   children,
   projectId,
   defaultOverlays = [],
+  defaultAspectRatio,
   autoSaveInterval = 10000,
   fps = 30,
   renderer,
@@ -86,6 +91,9 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
   onSaved,
   sidebarWidth = "16rem",
   sidebarIconWidth = "3rem",
+  
+  // Loading State
+  isLoadingProject = false,
   
   // Player Configuration
   playerRef,
@@ -146,8 +154,10 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
             <EditorProvider
               projectId={projectId}
               defaultOverlays={defaultOverlays}
+              defaultAspectRatio={defaultAspectRatio}
               autoSaveInterval={autoSaveInterval}
               fps={fps}
+              isLoadingProject={isLoadingProject}
               {...(onSaving && { onSaving })}
               {...(onSaved && { onSaved })}
               {...(playerRef && { playerRef })}

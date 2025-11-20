@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { AspectRatio } from "../types";
 import { getDimensionsForAspectRatio } from "../utils/aspect-ratio-transform";
 
@@ -15,6 +15,13 @@ export const useAspectRatio = (
 ) => {
   // Single source of truth for aspect ratio
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(initialRatio);
+
+  // Update aspect ratio when initialRatio changes (e.g., when project loads)
+  useEffect(() => {
+    if (initialRatio && initialRatio !== aspectRatio) {
+      setAspectRatio(initialRatio);
+    }
+  }, [initialRatio]);
 
   const handleAspectRatioChange = useCallback(
     (newRatio: AspectRatio) => {

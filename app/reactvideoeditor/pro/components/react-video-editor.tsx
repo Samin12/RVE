@@ -37,6 +37,8 @@ export interface ReactVideoEditorProps extends Omit<ReactVideoEditorProviderProp
   defaultTheme?: string | undefined;
   /** Whether to render in player-only mode (no editor UI) */
   isPlayerOnly?: boolean;
+  /** Whether the project from URL is still loading */
+  isLoadingProject?: boolean;
 }
 
 export const ReactVideoEditor: React.FC<ReactVideoEditorProps> = ({
