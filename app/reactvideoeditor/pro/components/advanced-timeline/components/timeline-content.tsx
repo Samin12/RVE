@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect } from 'react';
-import { TimelineMarkers, TimelineTrack, TimelineGhostMarker, TimelineMarker, TimelineGuidelines } from './';
+import { TimelineTrack, TimelineGhostMarker, TimelineMarker, TimelineGuidelines } from './';
 import { TimelineGhostElement } from './timeline-ghost-element';
 import { TimelineMarqueeSelection } from './timeline-marquee-selection';
 import { TimelineInsertionLine } from './timeline-insertion-line';
+import { TimelineMarkersSection } from './timeline-markers-section';
 import { TimelineContentProps } from '../types';
 import { getTimelineContentStyles } from '../utils';
 import { useTimelineDragAndDrop } from '../hooks/use-timeline-drag-and-drop';
@@ -438,28 +439,15 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
       } as React.CSSProperties}
     >
       {/* Fixed Markers at the top - horizontal scroll only */}
-      <div className="timeline-markers-wrapper overflow-x-auto overflow-y-hidden scrollbar-hide flex-shrink-0">
-        <div 
-          className="timeline-markers-content"
-          style={{
-            ...getTimelineContentStyles(zoomScale),
-          }}
-          onMouseMove={enhancedMouseMove}
-          onMouseLeave={onMouseLeave}
-        >
-          <div className="timeline-markers-container">
-            <TimelineMarkers
-              totalDuration={viewportDuration}
-              onTimeClick={(timeInSeconds: number) => {
-                const frame = Math.round(timeInSeconds * fps);
-                onFrameChange?.(frame);
-              }}
-              onDragStateChange={setIsPlayheadDragging}
-              zoomScale={zoomScale}
-            />
-          </div>
-        </div>
-      </div>
+      <TimelineMarkersSection
+        viewportDuration={viewportDuration}
+        fps={fps}
+        zoomScale={zoomScale}
+        onFrameChange={onFrameChange}
+        onMouseMove={enhancedMouseMove}
+        onMouseLeave={onMouseLeave}
+        onDragStateChange={setIsPlayheadDragging}
+      />
 
       {/* Scrollable tracks area - both horizontal and vertical scroll */}
       <div 
@@ -491,9 +479,6 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
             {tracks.map((track, index) => {
               // Find all ghost elements that belong to this track
               const trackGhostElements = ghostElement?.filter(ghost => {
-                // Use the same calculation as ghost creation to avoid floating-point precision issues
-                // Ghost creation: trackIndex * (100 / tracks.length) = ghost.top
-                // So: trackIndex = ghost.top / (100 / tracks.length) = ghost.top * tracks.length / 100
                 const calculatedIndex = Math.round(ghost.top * tracks.length / 100);
                 
                 return calculatedIndex === index;

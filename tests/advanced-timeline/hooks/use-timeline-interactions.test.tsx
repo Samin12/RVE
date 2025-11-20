@@ -5,13 +5,28 @@ import { RefObject } from "react";
 describe("useTimelineInteractions", () => {
   let mockTimelineElement: HTMLDivElement;
   let mockTimelineRef: RefObject<HTMLDivElement>;
+  let mockRootContainer: HTMLDivElement;
+  let mockMarkersContainer: HTMLDivElement;
   let rafCallbacks: Array<FrameRequestCallback>;
   let rafId: number;
 
   beforeEach(() => {
-    // Create mock timeline element
+    // Create DOM structure to match the actual implementation
+    // Root container (where CSS properties are set)
+    mockRootContainer = document.createElement("div");
+    
+    // Parent element (intermediate level)
+    const mockParent = document.createElement("div");
+    mockRootContainer.appendChild(mockParent);
+    
+    // Timeline element (the ref)
     mockTimelineElement = document.createElement("div");
-    mockTimelineElement.getBoundingClientRect = jest.fn(() => ({
+    mockParent.appendChild(mockTimelineElement);
+    
+    // Timeline markers container (used for bounding rect calculation)
+    mockMarkersContainer = document.createElement("div");
+    mockMarkersContainer.className = "timeline-markers-container";
+    mockMarkersContainer.getBoundingClientRect = jest.fn(() => ({
       left: 100,
       top: 0,
       width: 1000,
@@ -22,6 +37,9 @@ describe("useTimelineInteractions", () => {
       y: 0,
       toJSON: () => {},
     }));
+    
+    // Add markers container to document so querySelector can find it
+    document.body.appendChild(mockMarkersContainer);
     
     mockTimelineRef = {
       current: mockTimelineElement,
@@ -45,6 +63,8 @@ describe("useTimelineInteractions", () => {
   afterEach(() => {
     jest.clearAllMocks();
     rafCallbacks = [];
+    // Clean up DOM
+    document.body.innerHTML = '';
   });
 
   describe("initialization", () => {
@@ -65,6 +85,9 @@ describe("useTimelineInteractions", () => {
     it("should update CSS custom properties on mouse move", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
       
+      // Spy on the root container's setProperty (where CSS properties are actually set)
+      const setPropertySpy = jest.spyOn(mockRootContainer.style, 'setProperty');
+      
       const mockEvent = {
         clientX: 600, // Middle of timeline (left: 100, width: 1000)
       } as React.MouseEvent<HTMLDivElement>;
@@ -77,18 +100,6 @@ describe("useTimelineInteractions", () => {
       expect(requestAnimationFrame).toHaveBeenCalled();
 
       // Execute the RAF callback
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
-      });
-
-      // Check CSS custom properties were set
-      const setPropertySpy = jest.spyOn(mockTimelineElement.style, 'setProperty');
-      
-      // Trigger again to see the spy work
-      act(() => {
-        result.current.handleMouseMove({ clientX: 650 } as React.MouseEvent<HTMLDivElement>);
-      });
-      
       act(() => {
         rafCallbacks.forEach((cb) => cb(0));
       });
@@ -163,7 +174,7 @@ describe("useTimelineInteractions", () => {
 
       testCases.forEach(({ clientX, expectedApprox }) => {
         const setPropertyMock = jest.fn();
-        mockTimelineElement.style.setProperty = setPropertyMock;
+        mockRootContainer.style.setProperty = setPropertyMock;
 
         act(() => {
           result.current.handleMouseMove({ clientX } as React.MouseEvent<HTMLDivElement>);
@@ -191,7 +202,7 @@ describe("useTimelineInteractions", () => {
     it("should only update position when change is significant", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
       const setPropertyMock = jest.fn();
-      mockTimelineElement.style.setProperty = setPropertyMock;
+      mockRootContainer.style.setProperty = setPropertyMock;
 
       // First move
       act(() => {
@@ -225,7 +236,7 @@ describe("useTimelineInteractions", () => {
     it("should hide ghost marker when mouse leaves timeline", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
       const setPropertyMock = jest.fn();
-      mockTimelineElement.style.setProperty = setPropertyMock;
+      mockRootContainer.style.setProperty = setPropertyMock;
 
       // First, show the marker
       act(() => {
@@ -276,7 +287,7 @@ describe("useTimelineInteractions", () => {
     it("should not set visibility if marker was never visible", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
       const setPropertyMock = jest.fn();
-      mockTimelineElement.style.setProperty = setPropertyMock;
+      mockRootContainer.style.setProperty = setPropertyMock;
 
       // Leave without ever showing marker
       act(() => {
@@ -330,7 +341,7 @@ describe("useTimelineInteractions", () => {
     it("should stop updating ghost marker when dragging starts", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
       const setPropertyMock = jest.fn();
-      mockTimelineElement.style.setProperty = setPropertyMock;
+      mockRootContainer.style.setProperty = setPropertyMock;
 
       // Show marker initially
       act(() => {
@@ -411,7 +422,7 @@ describe("useTimelineInteractions", () => {
     it("should clamp position to 0-100% range", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
       const setPropertyMock = jest.fn();
-      mockTimelineElement.style.setProperty = setPropertyMock;
+      mockRootContainer.style.setProperty = setPropertyMock;
 
       // Mouse position before timeline start
       act(() => {
