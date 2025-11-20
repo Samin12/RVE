@@ -9,7 +9,8 @@ import {
   useTimelineOperations,
   useTimelineHistory,
   useTimelineShortcuts,
-  useMobileDetection
+  useMobileDetection,
+  useTimelineScrollSync
 } from './hooks';
 import { useTimelineStore } from './stores';
 import { TimelineProps, TimelineRef } from './types';
@@ -334,8 +335,11 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     return () => element.removeEventListener("wheel", handleWheelZoom);
   }, [handleWheelZoom]);
 
+  // Synchronize scroll between timeline components
+  useTimelineScrollSync({ tracks });
+
   return (
-    <div className="timeline-container bg-background">
+    <div className="timeline-container bg-background flex flex-col h-full overflow-hidden">
       <TimelineHeader 
         totalDuration={compositionDuration}
         currentTime={currentTime}
@@ -367,8 +371,8 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         overlays={overlays}
       />
       
-      {/* Tracks container */}
-      <div className="timeline-tracks-wrapper flex scrollbar-hide">
+      {/* Tracks container - flex layout with scroll */}
+      <div className="timeline-tracks-wrapper flex flex-1 overflow-hidden">
         <div className="hidden md:block">
           <TimelineTrackHandles 
             tracks={tracks} 
@@ -381,7 +385,7 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
           />
         </div>
         
-        <div className="timeline-content flex-1 relative overflow-visible bg-surface scrollbar-hide">
+        <div className="timeline-content flex-1 relative bg-surface overflow-auto">
           <TimelineContent
             tracks={tracks}
             totalDuration={compositionDuration}

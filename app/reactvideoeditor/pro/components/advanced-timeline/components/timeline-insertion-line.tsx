@@ -19,12 +19,13 @@ export const TimelineInsertionLine: React.FC<TimelineInsertionLineProps> = ({
 
   return (
     <div
-      className="absolute left-0 right-0 border-t border-(--primary) pointer-events-none transition-[top] duration-75"
+      className="absolute left-0 right-0 border-t-2 border-(--primary) pointer-events-none transition-[top] duration-75"
       style={
         insertionIndex === trackCount
           ? { bottom: 0, zIndex: 60 }
           : {
-              top: `${TIMELINE_CONSTANTS.MARKERS_HEIGHT + insertionIndex * TIMELINE_CONSTANTS.TRACK_HEIGHT}px`,
+              // No MARKERS_HEIGHT offset needed - markers are now in a separate container
+              top: `${insertionIndex * TIMELINE_CONSTANTS.TRACK_HEIGHT}px`,
               zIndex: 60,
             }
       }

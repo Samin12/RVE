@@ -60,17 +60,20 @@ export const TimelineTrackHandles: React.FC<TimelineTrackHandlesProps> = ({
 
   return (
     <div 
-      className="shrink-0 bg-background border-r border-border border-l"
-      style={{ width: `${TIMELINE_CONSTANTS.HANDLE_WIDTH}px` }}
+      className="flex flex-col h-full bg-background border-r border-border border-l overflow-hidden"
+      style={{ 
+        width: `${TIMELINE_CONSTANTS.HANDLE_WIDTH}px`, 
+        overflowX: 'scroll' /* We don't need scroll but since it shows in timeline this keeps us at same height  */
+      }}
     >
-      {/* Header spacer to match TimelineMarkers height */}
+      {/* Header spacer to match TimelineMarkers height - fixed at top */}
       <div 
-        className="bg-background border-b border-border"
+        className="flex-shrink-0 bg-background border-b border-border"
         style={{ height: `${TIMELINE_CONSTANTS.MARKERS_HEIGHT}px` }}
       />
-      
-      {/* Track handles - exactly match TimelineTrack structure */}
-      <div>
+
+      {/* Track handles - scrollable, matches TimelineTrack structure */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide track-handles-scroll">
         {tracks.map((track, index) => {
           const isBeingDragged = isDragging && dragIndexRef.current === index;
           const isDropTarget = dragOverIndex === index && dragIndexRef.current !== index;

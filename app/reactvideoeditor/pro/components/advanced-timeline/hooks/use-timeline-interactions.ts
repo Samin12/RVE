@@ -34,9 +34,18 @@ export const useTimelineInteractions = (timelineRef: React.RefObject<HTMLDivElem
         // Only update if position has changed significantly
         if (lastPositionRef.current === null || Math.abs(position - lastPositionRef.current) > 0.1) {
           // Update CSS custom property directly - NO REACT RE-RENDER!
-          element.style.setProperty('--ghost-marker-position', `${position}%`);
-          element.style.setProperty('--ghost-marker-visible', '1');
+          // Use higher precision for positioning at high zoom levels
+          const zoomScale = parseFloat(element.style.width || '100') / 100;
+          const precision = zoomScale > 10 ? 6 : zoomScale > 5 ? 4 : 2;
           
+          // Find the root timeline container (parent of both tracks and overlay)
+          // Navigate up: timelineRef -> tracks-scroll-container -> root
+          const rootContainer = element.parentElement?.parentElement;
+          if (rootContainer) {
+            rootContainer.style.setProperty('--ghost-marker-position', `${position.toFixed(precision)}%`);
+            rootContainer.style.setProperty('--ghost-marker-visible', '1');
+          }
+
           lastPositionRef.current = position;
           isGhostMarkerVisibleRef.current = true;
         }
@@ -54,7 +63,11 @@ export const useTimelineInteractions = (timelineRef: React.RefObject<HTMLDivElem
     
     // Hide ghost marker using CSS custom property - NO REACT RE-RENDER!
     if (timelineRef.current && isGhostMarkerVisibleRef.current) {
-      timelineRef.current.style.setProperty('--ghost-marker-visible', '0');
+      // Find the root timeline container (parent of both tracks and overlay)
+      const rootContainer = timelineRef.current.parentElement?.parentElement;
+      if (rootContainer) {
+        rootContainer.style.setProperty('--ghost-marker-visible', '0');
+      }
       isGhostMarkerVisibleRef.current = false;
     }
     

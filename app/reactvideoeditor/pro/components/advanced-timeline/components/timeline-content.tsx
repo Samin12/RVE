@@ -334,6 +334,32 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
     [marqueeHandleTimelineMouseDown]
   );
 
+  // Synchronize horizontal scroll position to markers overlay
+  useEffect(() => {
+    const markersWrapper = document.querySelector('.timeline-markers-wrapper');
+    const tracksScrollContainer = document.querySelector('.timeline-tracks-scroll-container');
+    const markersOverlay = document.querySelector('.timeline-markers-overlay-content');
+    
+    if (!markersWrapper || !tracksScrollContainer || !markersOverlay) return;
+
+    const syncScroll = () => {
+      const scrollLeft = (markersWrapper as HTMLElement).scrollLeft || (tracksScrollContainer as HTMLElement).scrollLeft;
+      (markersOverlay as HTMLElement).style.transform = `translateX(-${scrollLeft}px)`;
+    };
+
+    // Initial sync
+    syncScroll();
+
+    // Listen to scroll events from both containers
+    markersWrapper.addEventListener('scroll', syncScroll);
+    tracksScrollContainer.addEventListener('scroll', syncScroll);
+
+    return () => {
+      markersWrapper.removeEventListener('scroll', syncScroll);
+      tracksScrollContainer.removeEventListener('scroll', syncScroll);
+    };
+  }, []);
+
   // Timeline-level drop handler for new items
   const handleTimelineDrop = useCallback(
     (e: React.DragEvent) => {
@@ -359,8 +385,8 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
               const dropTime = (leftPercentage / 100) * viewportDuration;
 
               // Calculate track index
-              const headerHeight = TIMELINE_CONSTANTS.MARKERS_HEIGHT;
-              const adjustedY = Math.max(0, relativeY - headerHeight);
+              // NOTE: Markers are now in a separate container, so relativeY is already relative to tracks
+              const adjustedY = Math.max(0, relativeY);
               const trackHeight = TIMELINE_CONSTANTS.TRACK_HEIGHT;
               const targetTrackIndex = Math.max(
                 0,
@@ -403,127 +429,165 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
   );
 
   return (
-    <div className="flex-1 overflow-x-auto overflow-y-visible scrollbar-hide">
+    <div 
+      className="flex flex-col h-full overflow-hidden relative"
+      style={{
+        // Initialize CSS custom properties for ghost marker at root level so overlay can access them
+        '--ghost-marker-position': '0%',
+        '--ghost-marker-visible': '0',
+      } as React.CSSProperties}
+    >
+      {/* Fixed Markers at the top - horizontal scroll only */}
+      <div className="timeline-markers-wrapper overflow-x-auto overflow-y-hidden scrollbar-hide flex-shrink-0">
+        <div 
+          className="timeline-markers-content"
+          style={{
+            ...getTimelineContentStyles(zoomScale),
+          }}
+          onMouseMove={enhancedMouseMove}
+          onMouseLeave={onMouseLeave}
+        >
+          <div className="timeline-markers-container">
+            <TimelineMarkers
+              totalDuration={viewportDuration}
+              onTimeClick={(timeInSeconds: number) => {
+                const frame = Math.round(timeInSeconds * fps);
+                onFrameChange?.(frame);
+              }}
+              onDragStateChange={setIsPlayheadDragging}
+              zoomScale={zoomScale}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable tracks area - both horizontal and vertical scroll */}
       <div 
-        ref={timelineRef}
-        className="timeline-zoomable-content relative"
-        style={{
-          ...getTimelineContentStyles(zoomScale),
-          minHeight: 'fit-content',
-          // Initialize CSS custom properties for ghost marker
-          '--ghost-marker-position': '0%',
-          '--ghost-marker-visible': '0',
-        } as React.CSSProperties}
-        onMouseDown={handleMouseDown}
-        onMouseMove={enhancedMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={onMouseLeave}
-        onDragOver={handleNewItemDragOver}
-        onDragEnd={handleNewItemDragEnd}
-        onDragLeave={handleNewItemDragLeave}
-        onDrop={handleTimelineDrop}
-        onTouchStart={handleTouchStart}
-        onTouchMove={enhancedTouchMove}
-        onTouchEnd={handleTouchEnd}
+        className="timeline-tracks-scroll-container flex-1" 
+        style={{ 
+          overflow: 'scroll' /* Always show scrollbar to keep same height and width */
+        }}
       >
-        <div className="timeline-markers-container">
-          <TimelineMarkers
+        <div 
+          ref={timelineRef}
+          className="timeline-zoomable-content relative"
+          style={{
+            ...getTimelineContentStyles(zoomScale),
+            minHeight: 'fit-content',
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={enhancedMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={onMouseLeave}
+          onDragOver={handleNewItemDragOver}
+          onDragEnd={handleNewItemDragEnd}
+          onDragLeave={handleNewItemDragLeave}
+          onDrop={handleTimelineDrop}
+          onTouchStart={handleTouchStart}
+          onTouchMove={enhancedTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div className="timeline-tracks-container">
+            {tracks.map((track, index) => {
+              // Find all ghost elements that belong to this track
+              const trackGhostElements = ghostElement?.filter(ghost => {
+                // Use the same calculation as ghost creation to avoid floating-point precision issues
+                // Ghost creation: trackIndex * (100 / tracks.length) = ghost.top
+                // So: trackIndex = ghost.top / (100 / tracks.length) = ghost.top * tracks.length / 100
+                const calculatedIndex = Math.round(ghost.top * tracks.length / 100);
+                
+                return calculatedIndex === index;
+              }) || [];
+
+              return (
+                <TimelineTrack
+                  key={track.id}
+                  track={track}
+                  trackIndex={index}
+                  trackCount={tracks.length}
+                  totalDuration={viewportDuration}
+                  onItemSelect={onItemSelect}
+                  onDeleteItems={onDeleteItems}
+                  onDuplicateItems={onDuplicateItems}
+                  onSplitItems={onSplitItems}
+                  selectedItemIds={selectedItemIds}
+                  onSelectedItemsChange={onSelectedItemsChange}
+                  onItemMove={onItemMove}
+                  onDragStart={handleDragStart}
+                  zoomScale={zoomScale}
+                  isDragging={isDragging}
+                  draggedItemId={draggedItem?.id}
+                  ghostElements={trackGhostElements}
+                  isValidDrop={isValidDrop}
+                  onContextMenuOpenChange={onContextMenuOpenChange}
+                  splittingEnabled={splittingEnabled}
+                  hideItemsOnDrag={hideItemsOnDrag}
+                  currentFrame={currentFrame}
+                  fps={fps}
+                />
+              );
+            })}
+          </div>
+
+          {/* Timeline Guidelines */}
+          {showTimelineGuidelines && (
+            <TimelineGuidelines
+              tracks={tracks}
+              totalDuration={viewportDuration}
+              isDragging={isDragging}
+              draggedItemId={draggedItem?.id}
+              currentDragPosition={currentDragPosition}
+            />
+          )}
+
+          {/* Insertion indicator (between tracks) */}
+          <TimelineInsertionLine
+            insertionIndex={insertionIndex}
+            trackCount={tracks.length}
+          />
+          
+          {/* Marquee Selection */}
+          <TimelineMarqueeSelection
+            isMarqueeSelecting={isMarqueeSelecting}
+            marqueeStartPoint={marqueeStartPoint}
+            marqueeEndPoint={marqueeEndPoint}
+          />
+        </div>
+      </div>
+      
+      {/* Markers overlay - spans both markers and tracks sections */}
+      <div 
+        className="absolute inset-0 pointer-events-none overflow-hidden"
+        style={{ zIndex: 45 }}
+      >
+        {/* Wrapper to handle horizontal scrolling alignment - matches zoomable content width */}
+        <div 
+          className="timeline-markers-overlay-content h-full relative"
+          style={{
+            ...getTimelineContentStyles(zoomScale),
+          }}
+        >
+          {/* Current Frame Marker - spans full height */}
+          <TimelineMarker
+            currentFrame={currentFrame}
+            totalDurationInFrames={Math.ceil(viewportDuration * fps)}
+            zoomScale={zoomScale}
+          />
+          
+          {/* Ghost Marker - spans full height */}
+          <TimelineGhostMarker
+            position={ghostMarkerPosition}
+            isDragging={isDragging || isPlayheadDragging}
+            isContextMenuOpen={isContextMenuOpen}
+            isScrubbing={false}
+            isSplittingEnabled={splittingEnabled}
             totalDuration={viewportDuration}
-            onTimeClick={(timeInSeconds: number) => {
-              const frame = Math.round(timeInSeconds * fps);
-              onFrameChange?.(frame);
-            }}
-            onDragStateChange={setIsPlayheadDragging}
+            currentTime={currentTime}
             zoomScale={zoomScale}
           />
         </div>
-        
-        <div className="timeline-tracks-container">
-          {tracks.map((track, index) => {
-            // Find all ghost elements that belong to this track
-            const trackGhostElements = ghostElement?.filter(ghost => {
-              // Use the same calculation as ghost creation to avoid floating-point precision issues
-              // Ghost creation: trackIndex * (100 / tracks.length) = ghost.top
-              // So: trackIndex = ghost.top / (100 / tracks.length) = ghost.top * tracks.length / 100
-              const calculatedIndex = Math.round(ghost.top * tracks.length / 100);
-              
-              return calculatedIndex === index;
-            }) || [];
-
-            return (
-              <TimelineTrack
-                key={track.id}
-                track={track}
-                trackIndex={index}
-                trackCount={tracks.length}
-                totalDuration={viewportDuration}
-                onItemSelect={onItemSelect}
-                onDeleteItems={onDeleteItems}
-                onDuplicateItems={onDuplicateItems}
-                onSplitItems={onSplitItems}
-                selectedItemIds={selectedItemIds}
-                onSelectedItemsChange={onSelectedItemsChange}
-                onItemMove={onItemMove}
-                onDragStart={handleDragStart}
-                zoomScale={zoomScale}
-                isDragging={isDragging}
-                draggedItemId={draggedItem?.id}
-                ghostElements={trackGhostElements}
-                isValidDrop={isValidDrop}
-                onContextMenuOpenChange={onContextMenuOpenChange}
-                splittingEnabled={splittingEnabled}
-                hideItemsOnDrag={hideItemsOnDrag}
-                currentFrame={currentFrame}
-                fps={fps}
-              />
-            );
-          })}
-        </div>
-
-        {/* Timeline Guidelines */}
-        {showTimelineGuidelines && (
-          <TimelineGuidelines
-            tracks={tracks}
-            totalDuration={viewportDuration}
-            isDragging={isDragging}
-            draggedItemId={draggedItem?.id}
-            currentDragPosition={currentDragPosition}
-          />
-        )}
-
-        {/* Insertion indicator (between tracks) */}
-        <TimelineInsertionLine
-          insertionIndex={insertionIndex}
-          trackCount={tracks.length}
-        />
-        
-        {/* Current Frame Marker */}
-        <TimelineMarker
-          currentFrame={currentFrame}
-          totalDurationInFrames={Math.ceil(viewportDuration * fps)}
-          zoomScale={zoomScale}
-        />
-        
-        {/* Marquee Selection */}
-        <TimelineMarqueeSelection
-          isMarqueeSelecting={isMarqueeSelecting}
-          marqueeStartPoint={marqueeStartPoint}
-          marqueeEndPoint={marqueeEndPoint}
-        />
-        
-        {/* Ghost Marker */}
-        <TimelineGhostMarker
-          position={ghostMarkerPosition}
-          isDragging={isDragging || isPlayheadDragging}
-          isContextMenuOpen={isContextMenuOpen}
-          isScrubbing={false}
-          isSplittingEnabled={splittingEnabled}
-          totalDuration={viewportDuration}
-          currentTime={currentTime}
-          zoomScale={zoomScale}
-        />
       </div>
-      
+
       {/* Floating Ghost Element - rendered outside container to avoid clipping */}
       {floatingGhost && createPortal(
         <TimelineGhostElement

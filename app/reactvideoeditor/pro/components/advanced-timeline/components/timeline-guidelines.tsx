@@ -116,7 +116,7 @@ export const TimelineGuidelines: React.FC<TimelineGuidelinesProps> = ({
             className="absolute transition-opacity duration-150 border-l border-dashed border-(--timeline-ghost)"
             style={{
               left: `${leftPercentage}%`,
-              top: `${TIMELINE_CONSTANTS.MARKERS_HEIGHT}px`,
+              top: 0, // Start from top since markers are in a separate container
               bottom: 0,
               width: '1px',
               transform: 'translateX(-0.5px)', // Center the line
