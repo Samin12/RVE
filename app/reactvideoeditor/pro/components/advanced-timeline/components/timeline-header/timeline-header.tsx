@@ -1,5 +1,4 @@
 import React from 'react';
-import { format, addSeconds } from 'date-fns';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ZoomControls } from './zoom-controls';
 import { PlaybackControls } from './playback-controls';
@@ -83,8 +82,11 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
   // overlays = [],
 }) => {
   const formatTime = (timeInSeconds: number) => {
-    const date = addSeconds(new Date(0), timeInSeconds);
-    return format(date, 'm:ss.SS');
+    const minutes = Math.floor(timeInSeconds / 60);
+    const seconds = Math.floor(timeInSeconds % 60);
+    const centiseconds = Math.floor((timeInSeconds % 1) * 100);
+    
+    return `${minutes}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
   };
 
   // Debug export function
