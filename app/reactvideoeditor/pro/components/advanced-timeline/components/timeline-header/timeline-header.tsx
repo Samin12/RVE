@@ -20,6 +20,8 @@ interface TimelineHeaderProps {
   isPlaying?: boolean;
   onPlay?: () => void;
   onPause?: () => void;
+  onSeekToStart?: () => void;
+  onSeekToEnd?: () => void;
   showPlaybackControls?: boolean;
   // Playback speed controls
   playbackRate?: number;
@@ -61,6 +63,8 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
   isPlaying = false,
   onPlay,
   onPause,
+  onSeekToStart,
+  onSeekToEnd,
   showPlaybackControls = false,
   playbackRate = 1,
   setPlaybackRate,
@@ -171,6 +175,8 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
             isPlaying={isPlaying}
             onPlay={onPlay}
             onPause={onPause}
+            onSeekToStart={onSeekToStart}
+            onSeekToEnd={onSeekToEnd}
             currentTime={currentTime}
             totalDuration={totalDuration}
             formatTime={formatTime}
