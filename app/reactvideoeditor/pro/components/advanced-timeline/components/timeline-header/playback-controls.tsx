@@ -1,6 +1,6 @@
 import React from "react";
 
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, SkipBack, SkipForward } from "lucide-react";
 
 import { Button } from "../../../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../../ui/dropdown-menu";
@@ -11,6 +11,8 @@ interface PlaybackControlsProps {
   isPlaying: boolean;
   onPlay?: () => void;
   onPause?: () => void;
+  onSeekToStart?: () => void;
+  onSeekToEnd?: () => void;
   currentTime: number;
   totalDuration: number;
   formatTime: (timeInSeconds: number) => string;
@@ -22,6 +24,8 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
   isPlaying,
   onPlay,
   onPause,
+  onSeekToStart,
+  onSeekToEnd,
   currentTime,
   totalDuration,
   formatTime,
@@ -74,6 +78,35 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
         </DropdownMenu>
       )}
 
+      {/* Skip to Start Button */}
+      {onSeekToStart && (
+        <TooltipProvider delayDuration={50}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                onClick={onSeekToStart}
+                size="sm"
+                variant="ghost"
+                className="hidden sm:flex h-7 bg-surface border-border text-foreground"
+                onTouchStart={(e) => e.preventDefault()}
+                style={{ WebkitTapHighlightColor: 'transparent' }}
+              >
+                <SkipBack className="h-3 w-3 text-foreground" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent
+              side="top"
+              sideOffset={5}
+              className="bg-popover border-border text-popover-foreground text-xs px-2 py-1 rounded-md z-9999"
+              align="center"
+            >
+              <span className="text-foreground">Jump to Start</span>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+
+      {/* Play/Pause Button */}
       {(onPlay || onPause) && (
         <TooltipProvider delayDuration={50}>
         <Tooltip>
@@ -107,6 +140,34 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
+      )}
+
+      {/* Skip to End Button */}
+      {onSeekToEnd && (
+        <TooltipProvider delayDuration={50}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                onClick={onSeekToEnd}
+                size="sm"
+                variant="ghost"
+                className="hidden sm:flex h-7 bg-surface border-border text-foreground"
+                onTouchStart={(e) => e.preventDefault()}
+                style={{ WebkitTapHighlightColor: 'transparent' }}
+              >
+                <SkipForward className="h-3 w-3 text-foreground" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent
+              side="top"
+              sideOffset={5}
+              className="bg-popover border-border text-popover-foreground text-xs px-2 py-1 rounded-md z-9999"
+              align="center"
+            >
+              <span className="text-foreground">Jump to End</span>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       )}
 
       <div className="flex items-center space-x-1">

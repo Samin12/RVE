@@ -72,6 +72,8 @@ export interface TimelineProps {
   isPlaying?: boolean; // Current playback state
   onPlay?: () => void; // Callback when play is requested
   onPause?: () => void; // Callback when pause is requested
+  onSeekToStart?: () => void; // Callback when seek to start is requested
+  onSeekToEnd?: () => void; // Callback when seek to end is requested
   showPlaybackControls?: boolean; // Whether to show play/pause buttons
   // Playback speed controls
   playbackRate?: number; // Current playback speed multiplier

@@ -200,6 +200,19 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
     }
   }, [isPlaying, togglePlayPause]);
 
+  const handleSeekToStart = React.useCallback(() => {
+    if (playerRef?.current) {
+      playerRef.current.seekTo(0);
+    }
+  }, [playerRef]);
+
+  const handleSeekToEnd = React.useCallback(() => {
+    if (playerRef?.current) {
+      const endFrame = Math.max(0, durationInFrames - 1);
+      playerRef.current.seekTo(endFrame);
+    }
+  }, [playerRef, durationInFrames]);
+
   // Timeline resize functionality
   const { bottomHeight, isResizing, handleMouseDown } = useTimelineResize({
     overlays,
@@ -251,6 +264,8 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
           hideItemsOnDrag={true}
           onPlay={handlePlay}
           onPause={handlePause}
+          onSeekToStart={handleSeekToStart}
+          onSeekToEnd={handleSeekToEnd}
           playbackRate={playbackRate}
           setPlaybackRate={setPlaybackRate}
           showUndoRedoControls={true}

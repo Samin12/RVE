@@ -62,6 +62,8 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   isPlaying = false,
   onPlay,
   onPause,
+  onSeekToStart,
+  onSeekToEnd,
   showPlaybackControls = false,
   playbackRate = 1,
   setPlaybackRate,
@@ -362,6 +364,8 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         isPlaying={isPlaying}
         onPlay={onPlay}
         onPause={onPause}
+        onSeekToStart={onSeekToStart}
+        onSeekToEnd={onSeekToEnd}
         showPlaybackControls={showPlaybackControls}
         playbackRate={playbackRate}
         setPlaybackRate={setPlaybackRate}
