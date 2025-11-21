@@ -55,6 +55,11 @@ export const useTimelineShortcuts = ({
       
       e.preventDefault();
       handlePlayPause();
+    },
+    {
+      preventDefault: true,
+      enableOnFormTags: false,
+      enableOnContentEditable: false,
     }
   );
 
