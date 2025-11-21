@@ -44,7 +44,7 @@ export const VideoItemContent: React.FC<VideoItemContentProps> = ({
   const showLabelOnHover = false;
 
   // Determine if we're showing thumbnails
-  const isShowingThumbnails = thumbnails && thumbnails.length > 0 && itemWidth > 40 && !isLoadingThumbnails; // Reduced threshold from 60 to 40px
+  const isShowingThumbnails = thumbnails && thumbnails.length > 0 && !isLoadingThumbnails;
 
   // Notify parent component when thumbnail display state changes
   React.useEffect(() => {
@@ -53,7 +53,7 @@ export const VideoItemContent: React.FC<VideoItemContentProps> = ({
 
   // If we have thumbnails and enough width to display them meaningfully
   if (isShowingThumbnails) {
-    const thumbnailWidth = Math.max(30, itemWidth / thumbnails.length); // Reduced minimum from 40 to 30px for more thumbnails
+    const thumbnailWidth = itemWidth / thumbnails.length;
     
     return (
       <div className="flex items-center h-full w-full overflow-hidden relative rounded-[3px]">
