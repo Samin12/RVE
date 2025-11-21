@@ -109,7 +109,7 @@ const SoundCard: React.FC<SoundCardProps> = ({
           e.stopPropagation();
           onTogglePlay(sound.id);
         }}
-        className="h-8 w-8 rounded-full shrink-0"
+        className="h-8 w-8 rounded-full shrink-0 text-foreground"
       >
         {playingTrack === sound.id ? (
           <Pause className="h-4 w-4" />

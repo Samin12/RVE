@@ -48,7 +48,7 @@ export const AnimationSection: React.FC<AnimationSectionProps> = ({
             viewBox="0 0 16 16"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className={`duration-200 ease-out ${
+            className={`duration-200 ease-out text-foreground ${
               isOpen ? "rotate-180" : ""
             }`}
           >

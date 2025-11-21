@@ -87,7 +87,11 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                 onClick={onSeekToStart}
                 size="sm"
                 variant="ghost"
+<<<<<<< HEAD
                 className="hidden sm:flex h-7 bg-surface border-border text-foreground"
+=======
+                className="h-7 bg-surface border-border text-foreground hidden sm:flex"
+>>>>>>> df77e60 (Fix colours for text foreground)
                 onTouchStart={(e) => e.preventDefault()}
                 style={{ WebkitTapHighlightColor: 'transparent' }}
               >
@@ -151,7 +155,11 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                 onClick={onSeekToEnd}
                 size="sm"
                 variant="ghost"
+<<<<<<< HEAD
                 className="hidden sm:flex h-7 bg-surface border-border text-foreground"
+=======
+                className="h-7 bg-surface border-border text-foreground hidden sm:flex"
+>>>>>>> df77e60 (Fix colours for text foreground)
                 onTouchStart={(e) => e.preventDefault()}
                 style={{ WebkitTapHighlightColor: 'transparent' }}
               >

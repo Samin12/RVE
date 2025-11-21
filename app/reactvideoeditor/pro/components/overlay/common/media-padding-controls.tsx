@@ -46,7 +46,7 @@ export const MediaPaddingControls: React.FC<MediaPaddingControlsProps> = ({
       {/* Padding Control */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-extralight">
+          <label className="text-xs text-foreground font-extralight">
             Padding
           </label>
           <span className="text-xs min-w-[40px] text-right">
@@ -67,7 +67,7 @@ export const MediaPaddingControls: React.FC<MediaPaddingControlsProps> = ({
 
       {/* Padding Background Color */}
       <div className="space-y-2">
-        <label className="text-xs font-extralight">
+        <label className="text-xs text-foreground font-extralight">
           Padding Background
         </label>
         <div className="flex items-center gap-2">

@@ -51,7 +51,7 @@ export const ImageStylePanel: React.FC<ImageStylePanelProps> = ({
             onChange={(e) =>
               handleStyleChange({ objectFit: e.target.value as any })
             }
-            className="w-full bg-background border border-input rounded-md text-xs p-2 hover:border-accent-foreground transition-colors"
+            className="w-full text-foreground bg-background border border-input rounded-md text-xs p-2 hover:border-accent-foreground transition-colors"
           >
             <option value="cover">Cover</option>
             <option value="contain">Contain</option>
@@ -82,7 +82,7 @@ export const ImageStylePanel: React.FC<ImageStylePanelProps> = ({
               handleStyleChange({ borderRadius: `${e.target.value}px` })
             }
             min="0"
-            className="w-full bg-background border border-input rounded-md text-xs p-2 hover:border-accent-foreground transition-colors"
+            className="w-full text-foreground bg-background border border-input rounded-md text-xs p-2 hover:border-accent-foreground transition-colors"
           />
         </div>
 
