@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatInTimeZone } from 'date-fns-tz';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ZoomControls } from './zoom-controls';
 import { PlaybackControls } from './playback-controls';
@@ -82,11 +83,10 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
   // overlays = [],
 }) => {
   const formatTime = (timeInSeconds: number) => {
-    const minutes = Math.floor(timeInSeconds / 60);
-    const seconds = Math.floor(timeInSeconds % 60);
-    const centiseconds = Math.floor((timeInSeconds % 1) * 100);
-    
-    return `${minutes}:${String(seconds).padStart(2, '0')}.${String(centiseconds).padStart(2, '0')}`;
+    // Convert seconds to milliseconds
+    const milliseconds = Math.round(timeInSeconds * 1000);
+    // Use date-fns-tz to format in UTC timezone, avoiding local timezone offset issues
+    return formatInTimeZone(milliseconds, 'UTC', 'm:ss.SS');
   };
 
   // Debug export function
