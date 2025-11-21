@@ -35,7 +35,7 @@ export const VisualLayoutSection: React.FC<VisualLayoutSectionProps> = ({
       <div className="border border-border rounded-sm overflow-hidden">
         <CollapsibleTrigger className="w-full flex justify-between items-center px-4 py-3 bg-card hover:bg-accent/50 duration-200 ease-out">
           <div className="flex items-center">
-            <span className="font-extralight text-xs">
+            <span className="font-extralight text-foreground text-xs">
               {title}
             </span>
             <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">

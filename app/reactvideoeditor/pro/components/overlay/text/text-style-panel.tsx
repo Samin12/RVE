@@ -244,7 +244,7 @@ export const TextStylePanel: React.FC<TextStylePanelProps> = ({
             </label>
             <Popover>
               <PopoverTrigger asChild>
-                <button className="w-full px-3 py-2 text-xs text-left bg-background border rounded-md hover:bg-accent hover:text-accent-foreground">
+                <button className="w-full px-3 py-2 text-xs text-left text-foreground bg-background border rounded-md hover:bg-accent hover:text-accent-foreground">
                   {localOverlay.styles.fontFamily || "Select a font"}
                 </button>
               </PopoverTrigger>
@@ -288,7 +288,7 @@ export const TextStylePanel: React.FC<TextStylePanelProps> = ({
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs text-muted-foreground/50">
+            <label className="text-xs text-foreground text-muted-foreground/50">
               Font Weight
             </label>
             <Select
@@ -305,7 +305,7 @@ export const TextStylePanel: React.FC<TextStylePanelProps> = ({
                     <SelectItem
                       key={weight.value}
                       value={weight.value}
-                      className="text-xs"
+                      className="text-xs text-foreground"
                       style={{ fontWeight: weight.value }}
                     >
                       {weight.label}
