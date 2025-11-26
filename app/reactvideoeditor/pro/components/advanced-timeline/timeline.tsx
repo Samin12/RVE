@@ -10,7 +10,8 @@ import {
   useTimelineHistory,
   useTimelineShortcuts,
   useMobileDetection,
-  useTimelineScrollSync
+  useTimelineScrollSync,
+  useTimelineScroll,
 } from './hooks';
 import { useTimelineStore } from './stores';
 import { TimelineProps, TimelineRef } from './types';
@@ -90,6 +91,9 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   overlays = [],
 }, ref) => {
   const timelineRef = useRef<HTMLDivElement>(null);
+
+  // Timeline scroll utilities
+  const scrollUtils = useTimelineScroll();
   
   // Detect mobile devices to adjust UX behavior
   const { isMobile } = useMobileDetection();
@@ -338,8 +342,9 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
 
   // Expose methods via ref
   useImperativeHandle(ref, () => ({
-    addNewItem: handleCombinedAddNewItem
-  }), [handleCombinedAddNewItem]);
+    addNewItem: handleCombinedAddNewItem,
+    scroll: scrollUtils
+  }), [handleCombinedAddNewItem, scrollUtils]);
 
   // Add wheel zoom event listener
   useEffect(() => {

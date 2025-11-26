@@ -20,6 +20,8 @@ interface UseVerticalResizeReturn {
   handleMouseDown: (e: React.MouseEvent) => void;
   /** Reset the height to initial value */
   resetHeight: () => void;
+  /** Programmatically set the height (will be clamped to min/max) */
+  setHeight: (height: number) => void;
 }
 
 /**
@@ -101,6 +103,11 @@ export const useVerticalResize = (options: UseVerticalResizeOptions = {}): UseVe
     setBottomHeight(initialHeight);
   }, [initialHeight]);
 
+  const setHeight = useCallback((height: number) => {
+    const clampedHeight = Math.max(minHeight, Math.min(maxHeight, height));
+    setBottomHeight(clampedHeight);
+  }, [minHeight, maxHeight]);
+
   // Add and remove mouse event listeners
   useEffect(() => {
     if (isResizing) {
@@ -132,6 +139,7 @@ export const useVerticalResize = (options: UseVerticalResizeOptions = {}): UseVe
     isResizing,
     handleMouseDown,
     resetHeight,
+    setHeight,
   };
 };
 
