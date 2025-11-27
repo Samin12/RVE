@@ -30,7 +30,7 @@ interface UseVerticalResizeReturn {
  */
 export const useVerticalResize = (options: UseVerticalResizeOptions = {}): UseVerticalResizeReturn => {
   const {
-    initialHeight = 300,
+    initialHeight = 500,
     minHeight = 200,
     maxHeight = 800,
     storageKey = 'editor-timeline-height',

@@ -37,10 +37,25 @@ export const useTimelineResize = ({ overlays }: UseTimelineResizeOptions) => {
   }, [trackCount]);
 
   /**
+   * Calculate initial height: use full available height on first load
+   * Simple approach - take up most of the viewport, leaving room for header and video player
+   */
+  const calculateInitialHeight = React.useCallback(() => {
+    if (typeof window === 'undefined') return 600; // SSR fallback
+    
+    // Use full available height: viewport height minus space for header (~60px) and video player (~200px minimum)
+    const viewportHeight = window.innerHeight;
+    const reservedSpace = 260; // Header + minimum video player space
+    const fullHeight = viewportHeight - reservedSpace;
+    
+    return Math.max(300, fullHeight); // Never go below 300px
+  }, []);
+
+  /**
    * Vertical resize functionality for timeline with dynamic max height
    */
   const { bottomHeight, isResizing, handleMouseDown, setHeight } = useVerticalResize({
-    initialHeight: 300,
+    initialHeight: calculateInitialHeight(),
     minHeight: 155,
     maxHeight: dynamicMaxHeight,
     storageKey: 'editor-timeline-height',
