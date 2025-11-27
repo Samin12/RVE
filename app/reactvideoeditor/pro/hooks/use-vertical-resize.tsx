@@ -30,28 +30,33 @@ interface UseVerticalResizeReturn {
  */
 export const useVerticalResize = (options: UseVerticalResizeOptions = {}): UseVerticalResizeReturn => {
   const {
-    initialHeight = 300,
+    initialHeight = 500,
     minHeight = 200,
     maxHeight = 800,
     storageKey = 'editor-timeline-height',
   } = options;
 
   // Try to load saved height from localStorage
+  // Note: maxHeight is dynamic (changes with track count), so we clamp the height
+  // in a separate useEffect when maxHeight changes (see below)
   const getSavedHeight = useCallback(() => {
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem(storageKey);
         if (saved) {
           const height = parseInt(saved, 10);
-          if (!isNaN(height) && height >= minHeight && height <= maxHeight) {
-            return height;
+          if (!isNaN(height) && height >= minHeight) {
+            // Return saved height clamped to current bounds
+            // This handles cases where maxHeight changed since last save
+            return Math.min(height, maxHeight);
           }
         }
       } catch (e) {
         console.warn('Failed to load saved height from localStorage:', e);
       }
     }
-    return initialHeight;
+    // Ensure initial height is also within bounds
+    return Math.max(minHeight, Math.min(maxHeight, initialHeight));
   }, [initialHeight, minHeight, maxHeight, storageKey]);
 
   const [bottomHeight, setBottomHeight] = useState(getSavedHeight);
@@ -127,7 +132,12 @@ export const useVerticalResize = (options: UseVerticalResizeOptions = {}): UseVe
     }
   }, [isResizing, handleMouseMove, handleMouseUp]);
 
-  // Clamp the height if maxHeight changes and current height exceeds it
+  /**
+   * Clamp the height if maxHeight changes dynamically and current height exceeds it
+   * This is important for timeline where maxHeight grows/shrinks with track count
+   * 
+   * Note: We only clamp down, never up, to preserve user's manual resize preference
+   */
   useEffect(() => {
     if (bottomHeight > maxHeight) {
       setBottomHeight(maxHeight);
