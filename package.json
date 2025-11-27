@@ -72,7 +72,7 @@
     "@types/react-dom": "^18",
     "@types/uuid": "^10.0.0",
     "babel-jest": "^29.7.0",
-    "eslint": "^8.57.1",
+    "eslint": "^9.0.0",
     "eslint-config-next": "^16.0.5",
     "glob": "^11.0.1",
     "identity-obj-proxy": "^3.0.0",
