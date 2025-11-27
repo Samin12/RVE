@@ -140,6 +140,55 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     };
   }, [containerDimensions, playerDimensions, compositionWidth, compositionHeight]);
 
+
+  const editorInputProps = useMemo(() => ({
+    overlays,
+    setSelectedOverlayId,
+    changeOverlay,
+    selectedOverlayId,
+    durationInFrames,
+    fps: fps,
+    width: compositionWidth,
+    height: compositionHeight,
+    showAlignmentGuides,
+    backgroundColor,
+  }), [
+    overlays,
+    setSelectedOverlayId,
+    changeOverlay,
+    selectedOverlayId,
+    durationInFrames,
+    fps,
+    compositionWidth,
+    compositionHeight,
+    showAlignmentGuides,
+    backgroundColor,
+  ]);
+
+  // Memoize inputProps for player-only mode (guides disabled)
+  const playerOnlyInputProps = useMemo(() => ({
+    overlays,
+    setSelectedOverlayId,
+    changeOverlay,
+    selectedOverlayId,
+    durationInFrames,
+    fps: fps,
+    width: compositionWidth,
+    height: compositionHeight,
+    showAlignmentGuides: false,
+    backgroundColor,
+  }), [
+    overlays,
+    setSelectedOverlayId,
+    changeOverlay,
+    selectedOverlayId,
+    durationInFrames,
+    fps,
+    compositionWidth,
+    compositionHeight,
+    backgroundColor,
+  ]);
+
   return (
     <div ref={containerRef} className={`w-full h-full overflow-hidden ${className || ''}`} style={style}>
       {/* Conditional rendering based on player mode */}
@@ -178,18 +227,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
                 fps={PLAYER_CONFIG.fps}
                 playbackRate={playbackRate}
                 acknowledgeRemotionLicense={true}
-                inputProps={{
-                  overlays,
-                  setSelectedOverlayId,
-                  changeOverlay,
-                  selectedOverlayId,
-                  durationInFrames,
-                  fps: fps,
-                  width: compositionWidth,
-                  height: compositionHeight,
-                  showAlignmentGuides,
-                  backgroundColor,
-                }}
+                inputProps={editorInputProps}
                 errorFallback={() => <></>}
                 overflowVisible
               />
@@ -222,18 +260,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
               durationInFrames={PLAYER_CONFIG.durationInFrames}
               fps={PLAYER_CONFIG.fps}
               playbackRate={playbackRate}
-              inputProps={{
-                overlays,
-                setSelectedOverlayId,
-                changeOverlay,
-                selectedOverlayId,
-                durationInFrames,
-                fps: fps,
-                width: compositionWidth,
-                height: compositionHeight,
-                showAlignmentGuides: false, // Disable guides in player-only mode
-                backgroundColor,
-              }}
+              inputProps={playerOnlyInputProps}
               errorFallback={() => <></>}
               overflowVisible
             />
