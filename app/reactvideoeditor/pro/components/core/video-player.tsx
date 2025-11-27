@@ -165,7 +165,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     backgroundColor,
   ]);
 
-  // Memoize inputProps for player-only mode (guides disabled)
+  // Memoize inputProps for player-only mode (guides disabled).
   const playerOnlyInputProps = useMemo(() => ({
     overlays,
     setSelectedOverlayId,
