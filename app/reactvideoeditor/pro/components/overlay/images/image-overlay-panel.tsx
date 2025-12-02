@@ -52,6 +52,7 @@ export const ImageOverlayPanel: React.FC = () => {
     currentFrame,
     setOverlays,
     setSelectedOverlayId,
+    durationInFrames,
   } = useEditorContext();
   const { addAtPlayhead } = useTimelinePositioning();
   const { getAspectRatioDimensions } = useAspectRatio();
@@ -130,12 +131,15 @@ export const ImageOverlayPanel: React.FC = () => {
       );
 
       // Create the new overlay without an ID (addOverlay will generate it)
+      // Use composition duration for smart image length, or default to 200 frames if composition is empty
+      const smartDuration = durationInFrames > 0 ? durationInFrames : 200;
+      
       const newOverlay = {
         left: 0,
         top: 0,
         width,
         height,
-        durationInFrames: 200,
+        durationInFrames: smartDuration,
         from,
         rotation: 0,
         row,

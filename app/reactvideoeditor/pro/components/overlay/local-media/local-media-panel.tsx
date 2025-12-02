@@ -15,7 +15,7 @@ import { LocalMediaGallery } from "./local-media-gallery";
  * 3. Add uploaded media to the timeline
  */
 export const LocalMediaPanel: React.FC = () => {
-  const { overlays, currentFrame, setOverlays, setSelectedOverlayId } = useEditorContext();
+  const { overlays, currentFrame, setOverlays, setSelectedOverlayId, durationInFrames } = useEditorContext();
   const { addAtPlayhead } = useTimelinePositioning();
   const { getAspectRatioDimensions } = useAspectRatio();
 
@@ -81,13 +81,16 @@ export const LocalMediaPanel: React.FC = () => {
         },
       };
     } else if (file.type === "image") {
+      // Use composition duration for smart image length, or default to 200 frames if composition is empty
+      const smartDuration = durationInFrames > 0 ? durationInFrames : 200;
+      
       newOverlay = {
         id: newId,
         left: 0,
         top: 0,
         width,
         height,
-        durationInFrames: 200,
+        durationInFrames: smartDuration,
         from,
         rotation: 0,
         row,
