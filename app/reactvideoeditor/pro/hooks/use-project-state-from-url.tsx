@@ -158,7 +158,7 @@ export function useProjectStateFromUrl(
         }
 
         // Extract background color if provided (API uses snake_case, convert to camelCase)
-        const projectBackgroundColor: string | undefined = projectData.background_color || projectData.backgroundColor;
+        const projectBackgroundColor: string | undefined = projectData.background_color ?? projectData.backgroundColor;
         if (projectBackgroundColor) {
           console.log(
             `[useProjectStateFromUrl] Project background color: ${projectBackgroundColor}`
