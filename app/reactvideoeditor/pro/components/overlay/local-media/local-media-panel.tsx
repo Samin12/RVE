@@ -5,6 +5,7 @@ import { useAspectRatio } from "../../../hooks/use-aspect-ratio";
 import { calculateIntelligentAssetSize, getAssetDimensions } from "../../../utils/asset-sizing";
 import { Overlay, OverlayType } from "../../../types";
 import { LocalMediaGallery } from "./local-media-gallery";
+import { DEFAULT_IMAGE_DURATION_FRAMES } from "../../../constants/overlay-defaults";
 
 /**
  * LocalMediaPanel Component
@@ -81,8 +82,8 @@ export const LocalMediaPanel: React.FC = () => {
         },
       };
     } else if (file.type === "image") {
-      // Use composition duration for smart image length, or default to 200 frames if composition is empty
-      const smartDuration = durationInFrames > 0 ? durationInFrames : 200;
+      // Use composition duration for smart image length, or default to DEFAULT_IMAGE_DURATION_FRAMES if composition is empty
+      const smartDuration = durationInFrames > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES;
       
       newOverlay = {
         id: newId,

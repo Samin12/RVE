@@ -10,6 +10,7 @@ import { StandardImage } from "../../../types/media-adaptors";
 import { MediaOverlayPanel } from "../shared/media-overlay-panel";
 import { calculateIntelligentAssetSize, getAssetDimensions } from "../../../utils/asset-sizing";
 import { useImageReplacement } from "../../../hooks/use-image-replacement";
+import { DEFAULT_IMAGE_DURATION_FRAMES } from "../../../constants/overlay-defaults";
 
 /**
  * Type for images with source attribution
@@ -131,8 +132,8 @@ export const ImageOverlayPanel: React.FC = () => {
       );
 
       // Create the new overlay without an ID (addOverlay will generate it)
-      // Use composition duration for smart image length, or default to 200 frames if composition is empty
-      const smartDuration = durationInFrames > 0 ? durationInFrames : 200;
+      // Use composition duration for smart image length, or default to DEFAULT_IMAGE_DURATION_FRAMES if composition is empty
+      const smartDuration = durationInFrames > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES;
       
       const newOverlay = {
         left: 0,

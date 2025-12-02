@@ -1,6 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { useCompositionDuration } from "../../app/reactvideoeditor/pro/hooks/use-composition-duration";
 import { Overlay, OverlayType } from "../../app/reactvideoeditor/pro/types";
+import { 
+  DEFAULT_IMAGE_DURATION_FRAMES, 
+  MINIMUM_COMPOSITION_DURATION_SECONDS 
+} from "../../app/reactvideoeditor/pro/constants/overlay-defaults";
 
 describe("useCompositionDuration - Smart Image Duration", () => {
   const fps = 30;
@@ -33,8 +37,10 @@ describe("useCompositionDuration - Smart Image Duration", () => {
 
     const { result } = renderHook(() => useCompositionDuration(overlays, fps));
 
-    expect(result.current.durationInFrames).toBe(30); // 1 second minimum
-    expect(result.current.durationInSeconds).toBe(1);
+    // Minimum duration is 1 second (MINIMUM_COMPOSITION_DURATION_SECONDS)
+    const minimumDurationFrames = fps * MINIMUM_COMPOSITION_DURATION_SECONDS;
+    expect(result.current.durationInFrames).toBe(minimumDurationFrames);
+    expect(result.current.durationInSeconds).toBe(MINIMUM_COMPOSITION_DURATION_SECONDS);
   });
 
   it("should calculate duration from multiple overlays with different end times", () => {
@@ -136,13 +142,13 @@ describe("useCompositionDuration - Smart Image Duration", () => {
     expect(compositionDuration).toBe(600);
 
     // When user adds a new image, it should use this compositionDuration
-    // instead of the hardcoded 200 frames
-    const smartDuration = compositionDuration > 0 ? compositionDuration : 200;
+    // instead of the DEFAULT_IMAGE_DURATION_FRAMES
+    const smartDuration = compositionDuration > 0 ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
     expect(smartDuration).toBe(600);
-    expect(smartDuration).toBeGreaterThan(200); // Smarter than the old hardcoded value
+    expect(smartDuration).toBeGreaterThan(DEFAULT_IMAGE_DURATION_FRAMES); // Smarter than the default value
   });
 
-  it("should fallback to 200 frames for empty composition", () => {
+  it("should fallback to default duration for empty composition", () => {
     const existingOverlays: Overlay[] = [];
 
     const { result } = renderHook(() =>
@@ -150,10 +156,11 @@ describe("useCompositionDuration - Smart Image Duration", () => {
     );
 
     const compositionDuration = result.current.durationInFrames;
-    expect(compositionDuration).toBe(30); // Minimum is 1 second
+    const minimumDurationFrames = fps * MINIMUM_COMPOSITION_DURATION_SECONDS;
+    expect(compositionDuration).toBe(minimumDurationFrames);
 
-    // When adding an image to empty composition, we fallback to 200
-    const smartDuration = compositionDuration > 30 ? compositionDuration : 200;
-    expect(smartDuration).toBe(200);
+    // When adding an image to empty composition, we fallback to DEFAULT_IMAGE_DURATION_FRAMES
+    const smartDuration = compositionDuration > minimumDurationFrames ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
+    expect(smartDuration).toBe(DEFAULT_IMAGE_DURATION_FRAMES);
   });
 });
