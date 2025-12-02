@@ -74,7 +74,7 @@ export const useTimelineResize = ({ overlays }: UseTimelineResizeOptions) => {
   /**
    * Vertical resize functionality for timeline with dynamic max height
    */
-  const { bottomHeight, isResizing, handleMouseDown, setHeight } = useVerticalResize({
+  const { bottomHeight, isResizing, handleMouseDown, handleTouchStart, setHeight } = useVerticalResize({
     initialHeight: calculateInitialHeight(),
     minHeight: 155,
     maxHeight: dynamicMaxHeight,
@@ -116,6 +116,7 @@ export const useTimelineResize = ({ overlays }: UseTimelineResizeOptions) => {
     bottomHeight,
     isResizing,
     handleMouseDown,
+    handleTouchStart,
     trackCount,
     dynamicMaxHeight,
   };
