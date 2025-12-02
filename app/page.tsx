@@ -27,7 +27,7 @@ export default function SimplePage() {
    * This hook fetches the project state and returns overlays, aspect ratio, and loading state.
    * If there's existing autosave data, user will be prompted via modal to choose.
    */
-  const { overlays, aspectRatio, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
+  const { overlays, aspectRatio, backgroundColor, isLoading, showModal, onConfirmLoad, onCancelLoad } = 
     useProjectStateFromUrl('projectId', PROJECT_ID);
 
   // Handle theme changes
@@ -74,6 +74,7 @@ export default function SimplePage() {
         projectId={PROJECT_ID}
         defaultOverlays={overlays as any}
         defaultAspectRatio={aspectRatio || undefined}
+        defaultBackgroundColor={backgroundColor || undefined}
         isLoadingProject={isLoading}
         fps={30}
         renderer={ssrRenderer}

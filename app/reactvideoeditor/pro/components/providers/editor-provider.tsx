@@ -19,6 +19,7 @@ interface EditorProviderProps {
   projectId: string;
   defaultOverlays?: Overlay[];
   defaultAspectRatio?: AspectRatio;
+  defaultBackgroundColor?: string;
   autoSaveInterval?: number;
   fps?: number;
   onSaving?: (saving: boolean) => void;
@@ -66,6 +67,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   projectId,
   defaultOverlays = [],
   defaultAspectRatio,
+  defaultBackgroundColor,
   autoSaveInterval = 10000,
   fps = 30,
   onSaving,
@@ -149,7 +151,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showAlignmentGuides, setShowAlignmentGuides] = useState(true);
-  const [backgroundColor, setBackgroundColor] = useState("white");
+  const [backgroundColor, setBackgroundColor] = useState(defaultBackgroundColor || "white");
   const [trackHeight, setTrackHeight] = useState(TIMELINE_CONSTANTS.TRACK_HEIGHT);
   const [timelineItemHeight, setTimelineItemHeight] = useState(TIMELINE_CONSTANTS.TRACK_ITEM_HEIGHT);
   const { durationInFrames, durationInSeconds } = useCompositionDuration(overlays, fps);
@@ -234,6 +236,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
     playbackRate,
     durationInFrames,
     currentFrame,
+    backgroundColor,
   });
 
   // Update state when dependencies change (excluding renderState to prevent unnecessary re-renders)
@@ -246,8 +249,9 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
       playbackRate,
       durationInFrames,
       currentFrame,
+      backgroundColor,
     });
-  }, [overlays, selectedOverlayId, selectedOverlayIds, aspectRatio, playbackRate, durationInFrames, currentFrame]);
+  }, [overlays, selectedOverlayId, selectedOverlayIds, aspectRatio, playbackRate, durationInFrames, currentFrame, backgroundColor]);
 
   // Autosave functionality
   const { saveState, isInitialLoadComplete } = useAutosave(projectId, state, {
@@ -267,6 +271,9 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
       }
       if (loadedState.playbackRate) {
         setPlaybackRate(loadedState.playbackRate);
+      }
+      if (loadedState.backgroundColor) {
+        setBackgroundColor(loadedState.backgroundColor);
       }
     },
     onSave: () => {
