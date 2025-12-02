@@ -132,8 +132,9 @@ export const ImageOverlayPanel: React.FC = () => {
       );
 
       // Create the new overlay without an ID (addOverlay will generate it)
-      // Use composition duration for smart image length, or default to DEFAULT_IMAGE_DURATION_FRAMES if composition is empty
-      const smartDuration = durationInFrames > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES;
+      // Use composition duration for smart image length when there are existing overlays,
+      // otherwise default to DEFAULT_IMAGE_DURATION_FRAMES
+      const smartDuration = overlays.length > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES;
       
       const newOverlay = {
         left: 0,

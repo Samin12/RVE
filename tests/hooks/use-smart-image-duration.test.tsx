@@ -143,7 +143,8 @@ describe("useCompositionDuration - Smart Image Duration", () => {
 
     // When user adds a new image, it should use this compositionDuration
     // instead of the DEFAULT_IMAGE_DURATION_FRAMES
-    const smartDuration = compositionDuration > 0 ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
+    // Implementation: overlays.length > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES
+    const smartDuration = existingOverlays.length > 0 ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
     expect(smartDuration).toBe(600);
     expect(smartDuration).toBeGreaterThan(DEFAULT_IMAGE_DURATION_FRAMES); // Smarter than the default value
   });
@@ -159,8 +160,9 @@ describe("useCompositionDuration - Smart Image Duration", () => {
     const minimumDurationFrames = fps * MINIMUM_COMPOSITION_DURATION_SECONDS;
     expect(compositionDuration).toBe(minimumDurationFrames);
 
-    // When adding an image to empty composition, we fallback to DEFAULT_IMAGE_DURATION_FRAMES
-    const smartDuration = compositionDuration > minimumDurationFrames ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
+    // When adding an image to empty composition, we check if there are existing overlays
+    // Implementation: overlays.length > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES
+    const smartDuration = existingOverlays.length > 0 ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
     expect(smartDuration).toBe(DEFAULT_IMAGE_DURATION_FRAMES);
   });
 });
