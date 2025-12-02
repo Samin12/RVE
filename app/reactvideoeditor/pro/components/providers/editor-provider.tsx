@@ -162,27 +162,6 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   // Track previous canvas dimensions for aspect ratio transformations
   const previousDimensionsRef = useRef(getAspectRatioDimensions());
   
-  // Update background color when defaultBackgroundColor changes AND project is loading
-  // This ensures project background color is applied when it finishes loading
-  const previousDefaultBackgroundColorRef = useRef(defaultBackgroundColor);
-  useEffect(() => {
-    // Only update if we're loading a project and defaultBackgroundColor actually changed
-    if (isLoadingProject === false && 
-        defaultBackgroundColor !== previousDefaultBackgroundColorRef.current &&
-        defaultBackgroundColor) {
-      
-      // Check if there's a projectId in URL (meaning we loaded a project)
-      const hasProjectId = typeof window !== 'undefined' && 
-        new URLSearchParams(window.location.search).has('projectId');
-      
-      if (hasProjectId) {
-        console.log('[EditorProvider] Project loaded, applying project background color:', defaultBackgroundColor);
-        setBackgroundColor(defaultBackgroundColor);
-      }
-    }
-    previousDefaultBackgroundColorRef.current = defaultBackgroundColor;
-  }, [defaultBackgroundColor, isLoadingProject]);
-  
   // Update aspect ratio when defaultAspectRatio changes AND project is loading
   // This ensures project aspect ratio is applied when it finishes loading
   const previousDefaultAspectRatioRef = useRef(defaultAspectRatio);
