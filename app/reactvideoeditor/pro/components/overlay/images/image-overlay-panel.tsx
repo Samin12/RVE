@@ -10,7 +10,7 @@ import { StandardImage } from "../../../types/media-adaptors";
 import { MediaOverlayPanel } from "../shared/media-overlay-panel";
 import { calculateIntelligentAssetSize, getAssetDimensions } from "../../../utils/asset-sizing";
 import { useImageReplacement } from "../../../hooks/use-image-replacement";
-import { DEFAULT_IMAGE_DURATION_FRAMES } from "../../../constants/overlay-defaults";
+import { DEFAULT_IMAGE_DURATION_FRAMES } from "../../../../../constants";
 
 /**
  * Type for images with source attribution

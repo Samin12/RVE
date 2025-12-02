@@ -4,7 +4,7 @@ import { Overlay, OverlayType } from "../../app/reactvideoeditor/pro/types";
 import { 
   DEFAULT_IMAGE_DURATION_FRAMES, 
   MINIMUM_COMPOSITION_DURATION_SECONDS 
-} from "../../app/reactvideoeditor/pro/constants/overlay-defaults";
+} from "../../app/constants";
 
 describe("useCompositionDuration - Smart Image Duration", () => {
   const fps = 30;
