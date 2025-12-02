@@ -244,7 +244,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
   }, [playerRef, durationInFrames]);
 
   // Timeline resize functionality
-  const { bottomHeight, isResizing, handleMouseDown } = useTimelineResize({
+  const { bottomHeight, isResizing, handleMouseDown, handleTouchStart } = useTimelineResize({
     overlays,
   });
 
@@ -259,7 +259,11 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
 
   return (
     <>
-      <TimelineResizeHandle onMouseDown={handleMouseDown} isResizing={isResizing} />
+      <TimelineResizeHandle 
+        onMouseDown={handleMouseDown} 
+        onTouchStart={handleTouchStart}
+        isResizing={isResizing} 
+      />
 
       {/* Timeline Section with controlled height */}
       <div 
