@@ -19,6 +19,7 @@ interface EditorProviderProps {
   projectId: string;
   defaultOverlays?: Overlay[];
   defaultAspectRatio?: AspectRatio;
+  defaultBackgroundColor?: string;
   autoSaveInterval?: number;
   fps?: number;
   onSaving?: (saving: boolean) => void;
@@ -66,6 +67,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   projectId,
   defaultOverlays = [],
   defaultAspectRatio,
+  defaultBackgroundColor,
   autoSaveInterval = 10000,
   fps = 30,
   onSaving,
@@ -149,7 +151,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showAlignmentGuides, setShowAlignmentGuides] = useState(true);
-  const [backgroundColor, setBackgroundColor] = useState("white");
+  const [backgroundColor, setBackgroundColor] = useState(defaultBackgroundColor || "white");
   const [trackHeight, setTrackHeight] = useState(TIMELINE_CONSTANTS.TRACK_HEIGHT);
   const [timelineItemHeight, setTimelineItemHeight] = useState(TIMELINE_CONSTANTS.TRACK_ITEM_HEIGHT);
   const { durationInFrames, durationInSeconds } = useCompositionDuration(overlays, fps);
@@ -159,6 +161,27 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
   
   // Track previous canvas dimensions for aspect ratio transformations
   const previousDimensionsRef = useRef(getAspectRatioDimensions());
+  
+  // Update background color when defaultBackgroundColor changes AND project is loading
+  // This ensures project background color is applied when it finishes loading
+  const previousDefaultBackgroundColorRef = useRef(defaultBackgroundColor);
+  useEffect(() => {
+    // Only update if we're loading a project and defaultBackgroundColor actually changed
+    if (isLoadingProject === false && 
+        defaultBackgroundColor !== previousDefaultBackgroundColorRef.current &&
+        defaultBackgroundColor) {
+      
+      // Check if there's a projectId in URL (meaning we loaded a project)
+      const hasProjectId = typeof window !== 'undefined' && 
+        new URLSearchParams(window.location.search).has('projectId');
+      
+      if (hasProjectId) {
+        console.log('[EditorProvider] Project loaded, applying project background color:', defaultBackgroundColor);
+        setBackgroundColor(defaultBackgroundColor);
+      }
+    }
+    previousDefaultBackgroundColorRef.current = defaultBackgroundColor;
+  }, [defaultBackgroundColor, isLoadingProject]);
   
   // Update aspect ratio when defaultAspectRatio changes AND project is loading
   // This ensures project aspect ratio is applied when it finishes loading
@@ -234,6 +257,7 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
     playbackRate,
     durationInFrames,
     currentFrame,
+    backgroundColor,
   });
 
   // Update state when dependencies change (excluding renderState to prevent unnecessary re-renders)
@@ -246,8 +270,9 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
       playbackRate,
       durationInFrames,
       currentFrame,
+      backgroundColor,
     });
-  }, [overlays, selectedOverlayId, selectedOverlayIds, aspectRatio, playbackRate, durationInFrames, currentFrame]);
+  }, [overlays, selectedOverlayId, selectedOverlayIds, aspectRatio, playbackRate, durationInFrames, currentFrame, backgroundColor]);
 
   // Autosave functionality
   const { saveState, isInitialLoadComplete } = useAutosave(projectId, state, {
@@ -267,6 +292,9 @@ export const EditorProvider: React.FC<EditorProviderProps> = ({
       }
       if (loadedState.playbackRate) {
         setPlaybackRate(loadedState.playbackRate);
+      }
+      if (loadedState.backgroundColor) {
+        setBackgroundColor(loadedState.backgroundColor);
       }
     },
     onSave: () => {

@@ -17,6 +17,7 @@ export interface ReactVideoEditorProviderProps {
   projectId: string;
   defaultOverlays?: Overlay[];
   defaultAspectRatio?: AspectRatio;
+  defaultBackgroundColor?: string;
   autoSaveInterval?: number;
   fps?: number;
   renderer: VideoRenderer;
@@ -84,6 +85,7 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
   projectId,
   defaultOverlays = [],
   defaultAspectRatio,
+  defaultBackgroundColor,
   autoSaveInterval = 10000,
   fps = 30,
   renderer,
@@ -155,6 +157,7 @@ export const ReactVideoEditorProvider: React.FC<ReactVideoEditorProviderProps> =
               projectId={projectId}
               defaultOverlays={defaultOverlays}
               defaultAspectRatio={defaultAspectRatio}
+              defaultBackgroundColor={defaultBackgroundColor}
               autoSaveInterval={autoSaveInterval}
               fps={fps}
               isLoadingProject={isLoadingProject}
