@@ -5,7 +5,7 @@ import { useAspectRatio } from "../../../hooks/use-aspect-ratio";
 import { calculateIntelligentAssetSize, getAssetDimensions } from "../../../utils/asset-sizing";
 import { Overlay, OverlayType } from "../../../types";
 import { LocalMediaGallery } from "./local-media-gallery";
-import { DEFAULT_IMAGE_DURATION_FRAMES } from "../../../../../constants";
+import { DEFAULT_IMAGE_DURATION_FRAMES, IMAGE_DURATION_PERCENTAGE } from "../../../../../constants";
 
 /**
  * LocalMediaPanel Component
@@ -82,9 +82,11 @@ export const LocalMediaPanel: React.FC = () => {
         },
       };
     } else if (file.type === "image") {
-      // Use composition duration for smart image length when there are existing overlays,
+      // Use a percentage of composition duration for smart image length when there are existing overlays,
       // otherwise default to DEFAULT_IMAGE_DURATION_FRAMES
-      const smartDuration = overlays.length > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES;
+      const smartDuration = overlays.length > 0 
+        ? Math.round(durationInFrames * IMAGE_DURATION_PERCENTAGE)
+        : DEFAULT_IMAGE_DURATION_FRAMES;
       
       newOverlay = {
         id: newId,

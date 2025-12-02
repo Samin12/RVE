@@ -3,7 +3,8 @@ import { useCompositionDuration } from "../../app/reactvideoeditor/pro/hooks/use
 import { Overlay, OverlayType } from "../../app/reactvideoeditor/pro/types";
 import { 
   DEFAULT_IMAGE_DURATION_FRAMES, 
-  MINIMUM_COMPOSITION_DURATION_SECONDS 
+  MINIMUM_COMPOSITION_DURATION_SECONDS,
+  IMAGE_DURATION_PERCENTAGE
 } from "../../app/constants";
 
 describe("useCompositionDuration - Smart Image Duration", () => {
@@ -141,12 +142,13 @@ describe("useCompositionDuration - Smart Image Duration", () => {
     const compositionDuration = result.current.durationInFrames;
     expect(compositionDuration).toBe(600);
 
-    // When user adds a new image, it should use this compositionDuration
-    // instead of the DEFAULT_IMAGE_DURATION_FRAMES
-    // Implementation: overlays.length > 0 ? durationInFrames : DEFAULT_IMAGE_DURATION_FRAMES
-    const smartDuration = existingOverlays.length > 0 ? compositionDuration : DEFAULT_IMAGE_DURATION_FRAMES;
-    expect(smartDuration).toBe(600);
-    expect(smartDuration).toBeGreaterThan(DEFAULT_IMAGE_DURATION_FRAMES); // Smarter than the default value
+    // When user adds a new image, it should use IMAGE_DURATION_PERCENTAGE of the composition duration
+    // Implementation: overlays.length > 0 ? Math.round(durationInFrames * IMAGE_DURATION_PERCENTAGE) : DEFAULT_IMAGE_DURATION_FRAMES
+    const smartDuration = existingOverlays.length > 0 
+      ? Math.round(compositionDuration * IMAGE_DURATION_PERCENTAGE)
+      : DEFAULT_IMAGE_DURATION_FRAMES;
+    expect(smartDuration).toBe(120); // 600 * 0.2 = 120 frames (4 seconds)
+    expect(smartDuration).toBeLessThan(compositionDuration); // A fraction of the composition
   });
 
   it("should fallback to default duration for empty composition", () => {

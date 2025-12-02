@@ -77,6 +77,13 @@ export const OVERLAY_COLORS = {
 export const DEFAULT_IMAGE_DURATION_FRAMES = 200;
 
 /**
+ * Percentage of composition duration to use for smart image duration
+ * When adding an image to a timeline with existing content, the image duration
+ * will be set to this percentage of the total composition duration (0.2 = 20% or 1/5th)
+ */
+export const IMAGE_DURATION_PERCENTAGE = 0.2;
+
+/**
  * Minimum composition duration in seconds
  * Used when calculating smart durations for empty timelines
  */
