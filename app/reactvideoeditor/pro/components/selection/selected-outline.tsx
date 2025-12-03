@@ -182,6 +182,7 @@ export const SelectionOutline: React.FC<{
   const onPointerDown = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
+      e.preventDefault(); // Prevent text selection during drag
       if (e.button !== 0) {
         return;
       }

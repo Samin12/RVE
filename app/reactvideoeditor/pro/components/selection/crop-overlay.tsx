@@ -64,6 +64,7 @@ export const CropOverlay: React.FC<{
     ) => {
       return (e: React.MouseEvent) => {
         e.stopPropagation();
+        e.preventDefault(); // Prevent text selection during drag
         if (e.button !== 0) return;
 
         const initialX = e.clientX;
