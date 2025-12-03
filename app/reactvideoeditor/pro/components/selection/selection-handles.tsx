@@ -1,5 +1,4 @@
 import React from "react";
-import { useCurrentScale } from "remotion";
 import { ResizeHandle } from "./resize-handle";
 import { Overlay, OverlayType, ClipOverlay, ImageOverlay } from "../../types";
 import { RotateHandle } from "./rotate-handle";
@@ -29,8 +28,6 @@ export const SelectionHandles: React.FC<{
   alignmentGuides: ReturnType<typeof useAlignmentGuides>;
   allOverlays: Overlay[];
 }> = ({ overlay, changeOverlay, alignmentGuides, allOverlays }) => {
-  const scale = useCurrentScale();
-
   // Use shared crop handling hook
   const handleCropChange = useCropHandling(overlay, changeOverlay);
 
@@ -87,7 +84,6 @@ export const SelectionHandles: React.FC<{
       <RotateHandle
         overlay={overlay}
         setOverlay={changeOverlay}
-        scale={scale}
       />
       
       {/* Crop overlay for video and image overlays when crop is enabled */}
