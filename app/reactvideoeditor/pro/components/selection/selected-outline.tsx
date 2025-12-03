@@ -65,7 +65,6 @@ export const SelectionOutline: React.FC<{
         
         // If crop is not already enabled, enable it with default values
         if (!currentOverlay.styles?.cropEnabled) {
-          console.log("Enabling crop for overlay", overlay.id);
           handleCropChange({
             cropEnabled: true,
             cropX: currentOverlay.styles?.cropX ?? 0,
@@ -73,11 +72,7 @@ export const SelectionOutline: React.FC<{
             cropWidth: currentOverlay.styles?.cropWidth ?? 100,
             cropHeight: currentOverlay.styles?.cropHeight ?? 100,
           });
-        } else {
-          console.log("Crop already enabled");
         }
-      } else {
-        console.log("Not a croppable overlay type");
       }
     },
     [overlay, handleCropChange]
@@ -113,7 +108,6 @@ export const SelectionOutline: React.FC<{
       touchAction: "none",
       zIndex,
       pointerEvents: "all",
-      // hovered || isDragging ? "all" : isSelected ? "none" : "all",
       cursor: "pointer",
     };
   }, [overlay, hovered, isDragging, isSelected, scaledBorder]);
@@ -182,6 +176,7 @@ export const SelectionOutline: React.FC<{
   const onPointerDown = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
+      e.preventDefault(); // Prevent text selection during drag
       if (e.button !== 0) {
         return;
       }
