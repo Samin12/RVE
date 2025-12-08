@@ -1,8 +1,8 @@
 import {
-  OffthreadVideo,
   useCurrentFrame,
   delayRender,
-  continueRender
+  continueRender,
+  Html5Video
 } from "remotion";
 import { ClipOverlay } from "../../../types";
 import { animationTemplates, getAnimationKey } from "../../../adaptors/default-animation-adaptors";
@@ -294,9 +294,9 @@ export const VideoLayerContent: React.FC<VideoLayerContentProps> = ({
       <div style={containerStyle}>
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
           {/* Hidden video that feeds frames to canvas */}
-          <OffthreadVideo
+          <Html5Video
             src={videoSrc}
-            startFrom={startFromFrames}
+            trimBefore={startFromFrames}
             style={{ 
               ...videoStyle,
               position: 'absolute',
@@ -306,7 +306,6 @@ export const VideoLayerContent: React.FC<VideoLayerContentProps> = ({
             }}
             volume={overlay.styles.volume ?? 1}
             playbackRate={overlay.speed ?? 1}
-            onVideoFrame={onVideoFrame}
           />
           {/* Canvas that displays processed video with greenscreen removed */}
           <canvas
@@ -328,9 +327,9 @@ export const VideoLayerContent: React.FC<VideoLayerContentProps> = ({
   // Normal rendering without greenscreen removal
   return (
     <div style={containerStyle}>
-      <OffthreadVideo
+      <Html5Video
         src={videoSrc}
-        startFrom={startFromFrames}
+        trimBefore={startFromFrames}
         style={videoStyle}
         volume={overlay.styles.volume ?? 1}
         playbackRate={overlay.speed ?? 1}

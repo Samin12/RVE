@@ -1,4 +1,4 @@
-import { Audio, useCurrentFrame, interpolate } from "remotion";
+import { useCurrentFrame, interpolate, Html5Audio } from "remotion";
 import { SoundOverlay } from "../../../types";
 import { toAbsoluteUrl } from "../../general/url-helper";
 import { useEditorContext } from "../../../contexts/editor-context";
@@ -90,9 +90,9 @@ export const SoundLayerContent: React.FC<SoundLayerContentProps> = ({
   const finalVolume = baseVolume * fadeMultiplier;
 
   return (
-    <Audio
+    <Html5Audio
       src={audioSrc}
-      startFrom={overlay.startFromSound || 0}
+      trimBefore={overlay.startFromSound || 0}
       volume={finalVolume}
     />
   );
