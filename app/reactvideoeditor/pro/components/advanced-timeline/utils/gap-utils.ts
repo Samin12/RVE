@@ -276,8 +276,6 @@ export const pushItemsDuringResize = (
       if ((item.type === 'video' || item.type === 'audio') && item.mediaStart !== undefined) {
         // When resizing from the left (actualStart changed), adjust mediaStart
         if (startTimeDelta !== 0) {
-          // When start moves later (positive delta), we need to skip more media content at the beginning
-          // When start moves earlier (negative delta), we need to show more media content from the beginning
           updatedMediaStart = Math.max(0, item.mediaStart + startTimeDelta);
         }
       }
@@ -286,7 +284,10 @@ export const pushItemsDuringResize = (
       if ((item.type === 'video' || item.type === 'audio') && item.mediaSrcDuration !== undefined) {
         const proposedDuration = actualEnd - actualStart;
         const mediaStartOffset = updatedMediaStart || 0;
-        const maxAllowedDuration = item.mediaSrcDuration - mediaStartOffset;
+        // Account for playback speed when calculating max duration
+        const speed = item.speed || 1;
+        const effectiveSourceDuration = item.mediaSrcDuration / speed;
+        const maxAllowedDuration = effectiveSourceDuration - mediaStartOffset;
         
         // If the proposed duration exceeds what's available in the source, clamp it
         // Use tolerance-based comparison to handle floating point precision issues

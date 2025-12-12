@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect } from 'react';
-import { TimelineTrack, TimelineGhostMarker, TimelineMarker, TimelineGuidelines } from './';
+import { TimelineMarkers, TimelineTrack, TimelineGhostMarker, TimelineMarker, TimelineGuidelines } from './';
 import { TimelineGhostElement } from './timeline-ghost-element';
 import { TimelineMarqueeSelection } from './timeline-marquee-selection';
 import { TimelineInsertionLine } from './timeline-insertion-line';
-import { TimelineMarkersSection } from './timeline-markers-section';
 import { TimelineContentProps } from '../types';
 import { getTimelineContentStyles } from '../utils';
 import { useTimelineDragAndDrop } from '../hooks/use-timeline-drag-and-drop';
@@ -433,27 +432,40 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
     <div 
       className="flex flex-col h-full overflow-hidden relative"
       style={{
-        // Initialize CSS custom properties for ghost marker at root level so overlay can access them
+        // Initialize CSS custom properties for ghost marker and timeline marker at root level so overlay can access them
         '--ghost-marker-position': '0%',
         '--ghost-marker-visible': '0',
+        '--timeline-marker-position': undefined, // Will be set by clicks, otherwise use calculated position
       } as React.CSSProperties}
     >
       {/* Fixed Markers at the top - horizontal scroll only */}
-      <TimelineMarkersSection
-        viewportDuration={viewportDuration}
-        fps={fps}
-        zoomScale={zoomScale}
-        onFrameChange={onFrameChange}
-        onMouseMove={enhancedMouseMove}
-        onMouseLeave={onMouseLeave}
-        onDragStateChange={setIsPlayheadDragging}
-      />
+      <div className="timeline-markers-wrapper overflow-x-auto overflow-y-hidden scrollbar-hide flex-shrink-0">
+        <div 
+          className="timeline-markers-content"
+          style={{
+            ...getTimelineContentStyles(zoomScale),
+          }}
+          onMouseMove={enhancedMouseMove}
+          onMouseLeave={onMouseLeave}
+        >
+          <TimelineMarkers
+            totalDuration={viewportDuration}
+            onTimeClick={(timeInSeconds: number) => {
+              const frame = Math.round(timeInSeconds * fps);
+              onFrameChange?.(frame);
+            }}
+            onDragStateChange={setIsPlayheadDragging}
+            zoomScale={zoomScale}
+          />
+        </div>
+      </div>
 
       {/* Scrollable tracks area - both horizontal and vertical scroll */}
       <div 
-        className="timeline-tracks-scroll-container flex-1" 
+        className="timeline-tracks-scroll-container flex-1 scrollbar-hide " 
         style={{ 
-          overflow: 'scroll' /* Always show scrollbar to keep same height and width */
+          overflowY: 'auto', 
+          overflowX: 'auto', 
         }}
       >
         <div 
@@ -477,41 +489,44 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
         >
           <div className="timeline-tracks-container">
             {tracks.map((track, index) => {
-              // Find all ghost elements that belong to this track
-              const trackGhostElements = ghostElement?.filter(ghost => {
-                const calculatedIndex = Math.round(ghost.top * tracks.length / 100);
-                
-                return calculatedIndex === index;
-              }) || [];
+            // Find all ghost elements that belong to this track
+            const trackGhostElements = ghostElement?.filter(ghost => {
+              // Use the same calculation as ghost creation to avoid floating-point precision issues
+              // Ghost creation: trackIndex * (100 / tracks.length) = ghost.top
+              // So: trackIndex = ghost.top / (100 / tracks.length) = ghost.top * tracks.length / 100
+              const calculatedIndex = Math.round(ghost.top * tracks.length / 100);
+              
+              return calculatedIndex === index;
+            }) || [];
 
-              return (
-                <TimelineTrack
-                  key={track.id}
-                  track={track}
-                  trackIndex={index}
-                  trackCount={tracks.length}
-                  totalDuration={viewportDuration}
-                  onItemSelect={onItemSelect}
-                  onDeleteItems={onDeleteItems}
-                  onDuplicateItems={onDuplicateItems}
-                  onSplitItems={onSplitItems}
-                  selectedItemIds={selectedItemIds}
-                  onSelectedItemsChange={onSelectedItemsChange}
-                  onItemMove={onItemMove}
-                  onDragStart={handleDragStart}
-                  zoomScale={zoomScale}
-                  isDragging={isDragging}
-                  draggedItemId={draggedItem?.id}
-                  ghostElements={trackGhostElements}
-                  isValidDrop={isValidDrop}
-                  onContextMenuOpenChange={onContextMenuOpenChange}
-                  splittingEnabled={splittingEnabled}
-                  hideItemsOnDrag={hideItemsOnDrag}
-                  currentFrame={currentFrame}
-                  fps={fps}
-                />
-              );
-            })}
+            return (
+              <TimelineTrack
+                key={track.id}
+                track={track}
+                trackIndex={index}
+                trackCount={tracks.length}
+                totalDuration={viewportDuration}
+                onItemSelect={onItemSelect}
+                onDeleteItems={onDeleteItems}
+                onDuplicateItems={onDuplicateItems}
+                onSplitItems={onSplitItems}
+                selectedItemIds={selectedItemIds}
+                onSelectedItemsChange={onSelectedItemsChange}
+                onItemMove={onItemMove}
+                onDragStart={handleDragStart}
+                zoomScale={zoomScale}
+                isDragging={isDragging}
+                draggedItemId={draggedItem?.id}
+                ghostElements={trackGhostElements}
+                isValidDrop={isValidDrop}
+                onContextMenuOpenChange={onContextMenuOpenChange}
+                splittingEnabled={splittingEnabled}
+                hideItemsOnDrag={hideItemsOnDrag}
+                currentFrame={currentFrame}
+                fps={fps}
+              />
+            );
+          })}
           </div>
 
           {/* Timeline Guidelines */}
@@ -557,6 +572,8 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
             currentFrame={currentFrame}
             totalDurationInFrames={Math.ceil(viewportDuration * fps)}
             zoomScale={zoomScale}
+            fps={fps}
+            totalDuration={viewportDuration}
           />
           
           {/* Ghost Marker - spans full height */}
@@ -572,7 +589,7 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
           />
         </div>
       </div>
-
+      
       {/* Floating Ghost Element - rendered outside container to avoid clipping */}
       {floatingGhost && createPortal(
         <TimelineGhostElement

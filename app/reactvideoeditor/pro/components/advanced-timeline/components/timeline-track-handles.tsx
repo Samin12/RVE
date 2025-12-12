@@ -62,8 +62,7 @@ export const TimelineTrackHandles: React.FC<TimelineTrackHandlesProps> = ({
     <div 
       className="flex flex-col h-full bg-background border-r border-border border-l overflow-hidden"
       style={{ 
-        width: `${TIMELINE_CONSTANTS.HANDLE_WIDTH}px`, 
-        overflowX: 'scroll' /* We don't need scroll but since it shows in timeline this keeps us at same height  */
+        width: `${TIMELINE_CONSTANTS.HANDLE_WIDTH}px`,
       }}
     >
       {/* Header spacer to match TimelineMarkers height - fixed at top */}
@@ -71,7 +70,7 @@ export const TimelineTrackHandles: React.FC<TimelineTrackHandlesProps> = ({
         className="flex-shrink-0 bg-background border-b border-border"
         style={{ height: `${TIMELINE_CONSTANTS.MARKERS_HEIGHT}px` }}
       />
-
+      
       {/* Track handles - scrollable, matches TimelineTrack structure */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide track-handles-scroll">
         {tracks.map((track, index) => {
@@ -84,10 +83,10 @@ export const TimelineTrackHandles: React.FC<TimelineTrackHandlesProps> = ({
             
             if (isBeingDragged) {
               // Track being dragged - make it very obvious
-              return `${baseClasses} bg-muted border-l-2 border-l-border transform scale-105 z-50 opacity-90`;
+              return `${baseClasses} bg-muted border-l-[2px] border-l-border transform scale-105 z-50 opacity-90`;
             } else if (isDropTarget) {
               // Drop target - highlight clearly
-              return `${baseClasses} bg-[hsl(var(--primary)/0.1)]  border-l-2 border-l-primary scale-102`;
+              return `${baseClasses} bg-[hsl(var(--primary)/0.1)]  border-l-[2px] border-l-primary scale-102`;
             } else if (isDragging) {
               // Other tracks during drag - subtle dimming
               return `${baseClasses} bg-background opacity-70`;

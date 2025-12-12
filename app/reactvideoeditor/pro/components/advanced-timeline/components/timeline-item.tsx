@@ -2,13 +2,17 @@ import React, { useRef, useCallback } from 'react';
 import { TimelineItem as TimelineItemType } from '../types';
 import { TIMELINE_CONSTANTS } from '../constants';
 
-
+import {
+  TimelineItemContent,
+  TimelineItemResizeHandles,
+  TimelineItemSplitLine,
+  TimelineItemContextMenu,
+  TimelineItemFadeOverlays,
+} from './timeline-item/';
 import { ContextMenu, ContextMenuTrigger } from '../../ui/context-menu';
-import { TimelineItemContent } from './timeline-item/timeline-item-content';
-import { TimelineItemContextMenu } from './timeline-item/timeline-item-context-menu';
-import { TimelineItemFadeOverlays } from './timeline-item/timeline-item-fade-overlays';
-import { TimelineItemResizeHandles } from './timeline-item/timeline-item-resize-handles';
-import { TimelineItemSplitLine } from './timeline-item/timeline-item-split-line';
+
+
+
 
 interface TimelineItemProps {
   item: TimelineItemType;
@@ -123,7 +127,7 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
     const isMultiSelected = isSelected && selectedItemIds.length > 1;
     const handlesVisible = !splittingEnabled && !isMultiSelected && !!onDragStart;
     
-    if (handlesVisible) {
+    if (!handlesVisible) {
       if (relativeX <= resizeHandleWidth) {
         action = "resize-start";
       } else if (relativeX >= itemWidth - resizeHandleWidth) {
@@ -451,7 +455,7 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
       <ContextMenuTrigger asChild>
         <div
           ref={itemRef}
-          className={`timeline-item group absolute top-1/2 transform -translate-y-1/2 rounded flex items-center justify-center text-xs font-extralight text-white shadow-sm hover:shadow-md transition-shadow select-none overflow-hidden touch-none ${getCursorStyle().className} ${isSelected ? 'border-2 border-(--timeline-item-selected-border)' : 'border border-white/20'}`}
+          className={`timeline-item group absolute top-1/2 transform -translate-y-1/2 rounded flex items-center justify-center text-xs font-light text-white shadow-sm hover:shadow-md transition-shadow select-none overflow-hidden touch-none ${getCursorStyle().className} ${isSelected ? 'border-2 dark:border-white border-black' : 'border border-white/20'}`}
           style={{
             left: `${leftPercentage}%`,
             width: `${widthPercentage}%`,
@@ -495,19 +499,13 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
             currentFrame={currentFrame}
             fps={fps}
           />
-          
+
           {/* Fade overlays for audio/sound items */}
           <TimelineItemFadeOverlays 
             fadeIn={fadeIn}
             fadeOut={fadeOut}
             duration={duration}
           />
-          
-          {/* Debug label */}
-          {/* <div className="absolute top-0 left-0 bg-black/80 text-white text-[8px] px-1 py-0.5 rounded-br z-10 pointer-events-none">
-            S:{item.start.toFixed(2)} E:{item.end.toFixed(2)} D:{duration.toFixed(2)} MS:{item.mediaStart?.toFixed(2) || 'N/A'} ME:{item.mediaEnd?.toFixed(2) || 'N/A'} MD:{item.mediaStart !== undefined && item.mediaEnd !== undefined ? (item.mediaEnd - item.mediaStart).toFixed(2) : 'N/A'} MSD:{item.mediaSrcDuration?.toFixed(2) || 'N/A'} 
-          </div>  */}
-       
           
           <TimelineItemSplitLine 
             splittingEnabled={splittingEnabled}

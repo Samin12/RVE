@@ -17,7 +17,7 @@ export const TIMELINE_CONSTANTS = {
 
 export const ZOOM_CONSTRAINTS = {
   min: 0.5, // Minimum zoom level (up to 100x zoom out capability)
-  max: 5, // Maximum zoom level (5x zoom in capability)
+  max: 30, // Maximum zoom level (5x zoom in capability)
   step: 0.15, // Smallest increment for manual zoom controls
   default: 1, // Default zoom level
   zoomStep: 0.15, // Zoom increment for zoom in/out buttons

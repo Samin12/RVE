@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from 'react';
-import { TimelineHeader, TimelineTrackHandles, TimelineContent } from './components';
+import { TimelineHeader, TimelineTrackHandles, TimelineTrackGutter, TimelineHorizontalGutter, TimelineContent } from './components';
 import { 
   useTimelineZoom, 
   useTimelineInteractions, 
@@ -9,12 +9,10 @@ import {
   useTimelineOperations,
   useTimelineHistory,
   useTimelineShortcuts,
-  useMobileDetection,
-  useTimelineScrollSync,
-  useTimelineScroll,
+  useMobileDetection
 } from './hooks';
-import { useTimelineStore } from './stores';
 import { TimelineProps, TimelineRef } from './types';
+import { clearTimelineMarkerPosition } from './utils';
 
 /**
  * Timeline Component with Comprehensive Theming Support
@@ -63,8 +61,6 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   isPlaying = false,
   onPlay,
   onPause,
-  onSeekToStart,
-  onSeekToEnd,
   showPlaybackControls = false,
   playbackRate = 1,
   setPlaybackRate,
@@ -84,35 +80,40 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   // Aspect ratio props
   aspectRatio,
   onAspectRatioChange,
-  showAspectRatioControls = true,
-  // Visibility controls
-  onCollapseChange,
-  // Debug export
-  overlays = [],
+  showAspectRatioControls = false,
+  // Update present history ref
+  updatePresentHistoryRef,
 }, ref) => {
   const timelineRef = useRef<HTMLDivElement>(null);
-
-  // Timeline scroll utilities
-  const scrollUtils = useTimelineScroll();
   
   // Detect mobile devices to adjust UX behavior
   const { isMobile } = useMobileDetection();
   
-  // Get drag state from timeline store
-  const { isDragging: timelineStoreDragging } = useTimelineStore();
-  
   // On mobile devices, don't hide items during drag to maintain better UX
   const effectiveHideItemsOnDrag = isMobile ? false : hideItemsOnDrag;
   
-  // Initialize all hooks
-  const { zoomScale, setZoomScale, handleWheelZoom } = useTimelineZoom(timelineRef);
-  
+  // Initialize zoom hook first
+  const { 
+    zoomScale, 
+    setZoomScale, 
+    handleWheelZoom, 
+    resetZoom,
+    startSliderDrag,
+    endSliderDrag,
+  } = useTimelineZoom(
+    timelineRef, 
+    currentFrame, 
+    fps, 
+    totalDuration // Pass totalDuration instead of viewportDuration
+  );
+
+  // Initialize other hooks
   const {
     ghostMarkerPosition,
     isDragging,
     handleMouseMove,
     handleMouseLeave,
-  } = useTimelineInteractions(timelineRef);
+  } = useTimelineInteractions(timelineRef, zoomScale);
   
   const {
     isAutoRemoveEnabled,
@@ -145,13 +146,22 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     onSelectedItemsChange
   });
 
+  // Get composition data
+  const { compositionDuration, viewportDuration, currentTime } = useTimelineComposition({
+    tracks,
+    totalDuration,
+    currentFrame,
+    fps,
+    zoomScale,
+  });
+
   // Timeline history for undo/redo
   const {
     undo: internalUndo,
     redo: internalRedo,
     canUndo: internalCanUndo,
     canRedo: internalCanRedo,
-  } = useTimelineHistory(tracks, setTracks, onTracksChange, timelineStoreDragging);
+  } = useTimelineHistory(tracks, setTracks, onTracksChange, updatePresentHistoryRef);
 
   // Use parent undo/redo props if provided, otherwise use internal timeline history
   const undo = parentOnUndo || internalUndo;
@@ -194,14 +204,6 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     onSplitItems,
     onAddNewItem,
   });
-  
-  const { compositionDuration, viewportDuration, currentTime } = useTimelineComposition({
-    tracks,
-    totalDuration,
-    currentFrame,
-    fps,
-    zoomScale,
-  });
 
   // Manage context menu state
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
@@ -209,17 +211,6 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   const handleContextMenuOpenChange = useCallback((isOpen: boolean) => {
     setIsContextMenuOpen(isOpen);
   }, []);
-
-  // Manage timeline collapse state
-  const [isTimelineCollapsed, setIsTimelineCollapsed] = useState(false);
-  
-  const handleToggleCollapse = useCallback(() => {
-    setIsTimelineCollapsed(prev => {
-      const newValue = !prev;
-      onCollapseChange?.(newValue);
-      return newValue;
-    });
-  }, [onCollapseChange]);
 
   // Combined handlers that call both internal and external callbacks
   const handleCombinedItemMove = useCallback((itemId: string, newStart: number, newEnd: number, newTrackId: string) => {
@@ -340,11 +331,39 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     }
   }, [handleToggleAutoRemoveEmptyTracks, tracks, onTracksChange]);
 
+  // Scroll methods for programmatic scrolling
+  const scrollToTop = useCallback(() => {
+    const tracksScrollContainer = document.querySelector('.timeline-tracks-scroll-container');
+    const handlesScrollContainer = document.querySelector('.track-handles-scroll');
+    
+    if (tracksScrollContainer) {
+      tracksScrollContainer.scrollTop = 0;
+    }
+    if (handlesScrollContainer) {
+      handlesScrollContainer.scrollTop = 0;
+    }
+  }, []);
+
+  const scrollToBottom = useCallback(() => {
+    const tracksScrollContainer = document.querySelector('.timeline-tracks-scroll-container');
+    const handlesScrollContainer = document.querySelector('.track-handles-scroll');
+    
+    if (tracksScrollContainer) {
+      tracksScrollContainer.scrollTop = tracksScrollContainer.scrollHeight;
+    }
+    if (handlesScrollContainer) {
+      handlesScrollContainer.scrollTop = handlesScrollContainer.scrollHeight;
+    }
+  }, []);
+
   // Expose methods via ref
   useImperativeHandle(ref, () => ({
     addNewItem: handleCombinedAddNewItem,
-    scroll: scrollUtils
-  }), [handleCombinedAddNewItem, scrollUtils]);
+    scroll: {
+      scrollToTop,
+      scrollToBottom,
+    },
+  }), [handleCombinedAddNewItem, scrollToTop, scrollToBottom]);
 
   // Add wheel zoom event listener
   useEffect(() => {
@@ -355,8 +374,77 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     return () => element.removeEventListener("wheel", handleWheelZoom);
   }, [handleWheelZoom]);
 
-  // Synchronize scroll between timeline components
-  useTimelineScrollSync({ tracks });
+  // Synchronize vertical scroll between track handles and tracks
+  // Note: Gutter syncs independently with tracks in timeline-track-gutter.tsx
+  useEffect(() => {
+    const tracksScrollContainer = document.querySelector('.timeline-tracks-scroll-container');
+    const handlesScrollContainer = document.querySelector('.track-handles-scroll');
+    
+    if (!tracksScrollContainer || !handlesScrollContainer) return;
+
+    const handleTracksScroll = () => {
+      handlesScrollContainer.scrollTop = tracksScrollContainer.scrollTop;
+    };
+
+    const handleHandlesScroll = () => {
+      tracksScrollContainer.scrollTop = handlesScrollContainer.scrollTop;
+    };
+
+    tracksScrollContainer.addEventListener('scroll', handleTracksScroll);
+    handlesScrollContainer.addEventListener('scroll', handleHandlesScroll);
+
+    return () => {
+      tracksScrollContainer.removeEventListener('scroll', handleTracksScroll);
+      handlesScrollContainer.removeEventListener('scroll', handleHandlesScroll);
+    };
+  }, [tracks]); // Re-sync when tracks change
+
+  // Synchronize horizontal scroll between markers and tracks
+  useEffect(() => {
+    const markersScrollContainer = document.querySelector('.timeline-markers-wrapper');
+    const tracksScrollContainer = document.querySelector('.timeline-tracks-scroll-container');
+    
+    if (!markersScrollContainer || !tracksScrollContainer) return;
+
+    let isMarkersScrolling = false;
+    let isTracksScrolling = false;
+
+    const handleMarkersScroll = () => {
+      if (isTracksScrolling) {
+        isTracksScrolling = false;
+        return;
+      }
+      isMarkersScrolling = true;
+      tracksScrollContainer.scrollLeft = markersScrollContainer.scrollLeft;
+    };
+
+    const handleTracksScroll = () => {
+      if (isMarkersScrolling) {
+        isMarkersScrolling = false;
+        return;
+      }
+      isTracksScrolling = true;
+      markersScrollContainer.scrollLeft = tracksScrollContainer.scrollLeft;
+    };
+
+    markersScrollContainer.addEventListener('scroll', handleMarkersScroll);
+    tracksScrollContainer.addEventListener('scroll', handleTracksScroll);
+
+    return () => {
+      markersScrollContainer.removeEventListener('scroll', handleMarkersScroll);
+      tracksScrollContainer.removeEventListener('scroll', handleTracksScroll);
+    };
+  }, [tracks]); // Re-sync when tracks change
+
+  // Clear the CSS custom property for timeline marker position during playback
+  // This allows the marker to move dynamically with currentFrame during playback
+  useEffect(() => {
+    if (isPlaying) {
+      // The CSS variable is set on the timeline container by timeline-markers when clicking
+      // We need to clear it during playback so the marker can move freely
+      clearTimelineMarkerPosition();
+    }
+  }, [isPlaying, currentFrame]); // Also run when currentFrame changes during playback
 
   return (
     <div className="timeline-container bg-background flex flex-col h-full overflow-hidden">
@@ -366,11 +454,12 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         showZoomControls={showZoomControls}
         zoomScale={zoomScale}
         setZoomScale={setZoomScale}
+        resetZoom={resetZoom}
+        startSliderDrag={startSliderDrag}
+        endSliderDrag={endSliderDrag}
         isPlaying={isPlaying}
         onPlay={onPlay}
         onPause={onPause}
-        onSeekToStart={onSeekToStart}
-        onSeekToEnd={onSeekToEnd}
         showPlaybackControls={showPlaybackControls}
         playbackRate={playbackRate}
         setPlaybackRate={setPlaybackRate}
@@ -390,17 +479,11 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         aspectRatio={aspectRatio}
         onAspectRatioChange={onAspectRatioChange}
         showAspectRatioControls={showAspectRatioControls}
-        overlays={overlays}
-        isCollapsed={isTimelineCollapsed}
-        onToggleCollapse={handleToggleCollapse}
       />
       
       {/* Tracks container - flex layout with scroll */}
-      <div 
-        className="timeline-tracks-wrapper flex flex-1 overflow-hidden"
-        style={{ display: isTimelineCollapsed ? 'none' : 'flex' }}
-      >
-        <div className="hidden md:block">
+      <div className="timeline-tracks-wrapper flex flex-1 overflow-hidden">
+        <div className="hidden md:block overflow-hidden">
           <TimelineTrackHandles 
             tracks={tracks} 
             onTrackReorder={handleTrackReorder}
@@ -412,7 +495,7 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
           />
         </div>
         
-        <div className="timeline-content flex-1 relative bg-surface overflow-auto">
+        <div className="timeline-content flex-1 relative bg-surface overflow-hidden">
           <TimelineContent
             tracks={tracks}
             totalDuration={compositionDuration}
@@ -429,7 +512,6 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
             onSelectedItemsChange={onSelectedItemsChange}
             onItemMove={handleCombinedItemMove}
             onItemResize={handleCombinedItemResize}
-            onNewItemDrop={onNewItemDrop}
             timelineRef={timelineRef}
             ghostMarkerPosition={ghostMarkerPosition}
             isDragging={isDragging}
@@ -443,8 +525,23 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
             onContextMenuOpenChange={handleContextMenuOpenChange}
             splittingEnabled={isSplittingEnabled}
             hideItemsOnDrag={effectiveHideItemsOnDrag}
+            onNewItemDrop={onNewItemDrop}
           />
         </div>
+
+        <div className="hidden md:block bg-background">
+          <TimelineTrackGutter 
+            tracks={tracks}
+          />
+        </div>
+      </div>
+
+      {/* Horizontal gutter at the bottom */}
+      <div className="hidden md:block bg-background">
+        <TimelineHorizontalGutter 
+          zoomScale={zoomScale}
+          totalDuration={viewportDuration}
+        />
       </div>
     </div>
   );

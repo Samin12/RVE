@@ -66,7 +66,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
   currentFrame,
   fps = 30,
 }) => {
-  const { magneticPreview } = useTimelineStore();
+  const { magneticPreview, dragInfo } = useTimelineStore();
 
   // Find gaps in the track for gap indicators
   const gaps = findGapsInTrack(track.items);
@@ -97,11 +97,13 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
   };
 
   // Determine which items to render and their positions
-  const shouldShowPreview = magneticPreview && magneticPreview.trackId === track.id && isDragging;
+  // Only show magnetic preview for MOVE operations, not resize operations
+  const isResizeOperation = dragInfo?.action === "resize-start" || dragInfo?.action === "resize-end";
+  const shouldShowPreview = magneticPreview && magneticPreview.trackId === track.id && isDragging && !isResizeOperation;
 
   return (
     <div 
-      className="track relative bg-(--timeline-row) border-b border-(--border) w-full transition-all duration-200 ease-in-out"
+      className="track relative bg-gray-100 dark:bg-[#232953] border-b border-gray-200 dark:border-gray-700 w-full transition-all duration-200 ease-in-out"
       style={{ 
         height: `${TIMELINE_CONSTANTS.TRACK_HEIGHT}px`,
       }}
@@ -142,7 +144,9 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
         // Render normal items
         track.items.map((item) => {
           // Check if this specific item should be hidden during drag
-          const shouldHideThisItem = hideItemsOnDrag && isDragging && selectedItemIds?.includes(item.id);
+          // Only hide during MOVE operations, not during resize operations
+          const isMoveOperation = dragInfo?.action === "move";
+          const shouldHideThisItem = hideItemsOnDrag && isDragging && isMoveOperation && selectedItemIds?.includes(item.id);
           
           // Skip rendering this item if it should be hidden
           if (shouldHideThisItem) {

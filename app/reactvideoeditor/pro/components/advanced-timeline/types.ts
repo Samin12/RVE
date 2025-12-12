@@ -1,5 +1,6 @@
 // Timeline type definitions
-import { AspectRatio, Overlay } from '../../types';
+import React from 'react';
+import { AspectRatio } from '../../types';
 
 export enum TrackItemType {
   TEXT = "text",
@@ -8,6 +9,7 @@ export enum TrackItemType {
   AUDIO = "audio",
   CAPTION = "caption",
   STICKER = "sticker",
+  BLUR = "blur",
 }
 
 // A single timeline item (e.g., a clip, text overlay, etc.)
@@ -24,6 +26,7 @@ export interface TimelineItem {
   mediaStart?: number; // in seconds - where to start playing the media file
   mediaEnd?: number;   // in seconds - where to end playing the media file
   mediaSrcDuration?: number; // in seconds - total duration of the source media file
+  speed?: number; // playback speed multiplier (e.g., 0.5 = half speed, 2 = double speed)
 }
 
 // A track (row) in the timeline
@@ -34,15 +37,6 @@ export interface TimelineTrack {
   magnetic?: boolean; // Whether magnetic timeline is enabled
   visible?: boolean;  // Whether track is visible
   muted?: boolean;    // Whether track is muted
-}
-
-// Timeline scroll utilities interface
-export interface TimelineScrollUtils {
-  scrollToTop: () => void;
-  scrollToBottom: () => void;
-  scrollToTrack: (trackIndex: number) => void;
-  getScrollPosition: () => { top: number; left: number };
-  setScrollPosition: (position: { top?: number; left?: number }) => void;
 }
 
 // Timeline component ref interface for imperative methods
@@ -56,8 +50,10 @@ export interface TimelineRef {
     preferredTrackId?: string;
     preferredStartTime?: number;
   }) => void;
-  // Scroll utilities
-  scroll: TimelineScrollUtils;
+  scroll: {
+    scrollToTop: () => void;
+    scrollToBottom: () => void;
+  };
 }
 
 // Timeline component props
@@ -77,14 +73,21 @@ export interface TimelineProps {
   onSelectedItemsChange?: (itemIds: string[]) => void; // Callback when selection changes
   onTracksChange?: (tracks: TimelineTrack[]) => void; // New callback for when tracks are updated internally
   onAddNewItem?: (item: Partial<TimelineItem> & { trackId: string; start: number; end: number }) => void; // Callback when new item should be added
-  onNewItemDrop?: (itemType: string, trackIndex: number, startTime: number, itemData?: { duration?: number; label?: string; data?: any }) => void; // Callback when new item is dropped from external source
+  onNewItemDrop?: (
+    itemType: string,
+    trackIndex: number,
+    startTime: number,
+    itemData?: {
+      duration?: number;
+      label?: string;
+      data?: any;
+    }
+  ) => void; // Callback when a new item is dropped from external source
   showZoomControls?: boolean; // Optional zoom controls
   // Playback controls
   isPlaying?: boolean; // Current playback state
   onPlay?: () => void; // Callback when play is requested
   onPause?: () => void; // Callback when pause is requested
-  onSeekToStart?: () => void; // Callback when seek to start is requested
-  onSeekToEnd?: () => void; // Callback when seek to end is requested
   showPlaybackControls?: boolean; // Whether to show play/pause buttons
   // Playback speed controls
   playbackRate?: number; // Current playback speed multiplier
@@ -110,10 +113,15 @@ export interface TimelineProps {
   aspectRatio?: AspectRatio; // Current aspect ratio
   onAspectRatioChange?: (ratio: AspectRatio) => void; // Callback when aspect ratio changes
   showAspectRatioControls?: boolean; // Whether to show aspect ratio dropdown (default: false)
-  // Visibility controls
-  onCollapseChange?: (collapsed: boolean) => void; // Callback when timeline collapsed state changes
-  // Debug export
-  overlays?: Overlay[]; // Overlays data for debug export
+  // Update present history ref for controlling undo/redo behavior
+  updatePresentHistoryRef?: React.MutableRefObject<boolean>; // Ref to control whether to skip adding changes to history
+  // Seek controls
+  onSeekToStart?: () => void; // Callback when seek to start is requested
+  onSeekToEnd?: () => void; // Callback when seek to end is requested
+  // Collapse controls
+  onCollapseChange?: (collapsed: boolean) => void; // Callback when timeline collapse state changes
+  // Overlays for thumbnail generation (passed through to content)
+  overlays?: any[]; // Overlay data for thumbnail generation
 }
 
 // Timeline content area props

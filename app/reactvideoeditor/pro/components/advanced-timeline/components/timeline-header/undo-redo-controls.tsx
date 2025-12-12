@@ -1,6 +1,6 @@
 import React from 'react';
 import { Undo2, Redo2 } from 'lucide-react';
-import { Button } from '../../../ui/button';
+import { Button } from 'components/ui/button';
 
 interface UndoRedoControlsProps {
   canUndo: boolean;

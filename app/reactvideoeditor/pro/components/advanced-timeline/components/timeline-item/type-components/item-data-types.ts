@@ -94,6 +94,12 @@ export interface StickerItemData {
   hasTransparency?: boolean;
 }
 
+export interface BlurItemData {
+  blurLevel?: number; // Blur intensity in pixels
+  backgroundColor?: string; // Background color for the blur overlay
+  borderRadius?: string;
+}
+
 // Union type for all item data types
 export type TimelineItemData = 
   | VideoItemData
@@ -102,6 +108,7 @@ export type TimelineItemData =
   | CaptionItemData
   | ImageItemData
   | StickerItemData
+  | BlurItemData
   | Record<string, any>; // Allow custom data structures
 
 // Type guard functions to check item data types

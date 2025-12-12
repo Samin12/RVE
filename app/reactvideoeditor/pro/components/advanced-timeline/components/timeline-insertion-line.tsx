@@ -19,7 +19,7 @@ export const TimelineInsertionLine: React.FC<TimelineInsertionLineProps> = ({
 
   return (
     <div
-      className="absolute left-0 right-0 border-t-2 border-(--primary) pointer-events-none transition-[top] duration-75"
+      className="absolute left-0 right-0 border-t-2 border-blue-500 pointer-events-none transition-[top] duration-75"
       style={
         insertionIndex === trackCount
           ? { bottom: 0, zIndex: 60 }

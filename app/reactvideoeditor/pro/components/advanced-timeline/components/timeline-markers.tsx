@@ -130,6 +130,14 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
           const x = e.clientX - rect.left;
           const clickPosition = Math.max(0, Math.min(1, x / rect.width));
           const timeInSeconds = clickPosition * totalDuration;
+          
+          // Set the exact position for the timeline marker to match during drag
+          const positionPercentage = clickPosition * 100;
+          const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
+          if (rootContainer) {
+            rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
+          }
+          
           onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
         }
       }
@@ -149,6 +157,13 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
           const timeInSeconds = clickPosition * totalDuration;
           
           if (timeInSeconds >= 0 && timeInSeconds <= totalDuration) {
+            // Set the exact click position for the timeline marker to match
+            const positionPercentage = clickPosition * 100;
+            const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
+            if (rootContainer) {
+              rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
+            }
+            
             onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
           }
         }
@@ -165,7 +180,7 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
   const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
     if (!onTimeClick) return;
     
-    // Don't prevent default here - this causes the passive event listener error
+    e.preventDefault();
     e.stopPropagation();
 
     const touch = e.touches[0];
@@ -174,21 +189,14 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
     const startX = touch.clientX;
     const startY = touch.clientY;
 
-    // Add haptic feedback only if user has interacted with the page
-    // Check for user activation to avoid the blocked vibrate call
-    if ('vibrate' in navigator && navigator.userActivation?.hasBeenActive) {
-      try {
-        navigator.vibrate(10);
-      } catch (error) {
-        // Silently fail if vibrate is blocked
-        console.debug('Vibrate blocked:', error);
-      }
+    // Add haptic feedback
+    if ('vibrate' in navigator) {
+      navigator.vibrate(10);
     }
 
     let hasMoved = false;
 
     const handleTouchMove = (e: TouchEvent) => {
-      // Only prevent default during move, not on start
       e.preventDefault();
       const touch = e.touches[0];
       if (!touch) return;
@@ -210,6 +218,14 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
           const x = touch.clientX - rect.left;
           const clickPosition = Math.max(0, Math.min(1, x / rect.width));
           const timeInSeconds = clickPosition * totalDuration;
+          
+          // Set the exact position for the timeline marker to match during drag
+          const positionPercentage = clickPosition * 100;
+          const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
+          if (rootContainer) {
+            rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
+          }
+          
           onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
         }
       }
@@ -230,6 +246,13 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
           const timeInSeconds = clickPosition * totalDuration;
           
           if (timeInSeconds >= 0 && timeInSeconds <= totalDuration) {
+            // Set the exact click position for the timeline marker to match
+            const positionPercentage = clickPosition * 100;
+            const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
+            if (rootContainer) {
+              rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
+            }
+            
             onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
           }
         }
@@ -238,7 +261,6 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
       onDragStateChange?.(false);
     };
 
-    // Use passive: false only for touchmove where we need preventDefault
     document.addEventListener("touchmove", handleTouchMove, { passive: false });
     document.addEventListener("touchend", handleTouchEnd);
   }, [onTimeClick, totalDuration, onDragStateChange]);
@@ -296,7 +318,7 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
           }}
         >
           <div className="w-px bg-gray-400 dark:bg-gray-400 h-3" />
-          <span className="text-xs mt-1 select-none whitespace-nowrap text-text-secondary font-extralight">
+          <span className="text-xs mt-1 select-none whitespace-nowrap text-text-secondary">
             {formatTime(time, totalDuration)}
           </span>
         </div>
@@ -308,7 +330,7 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
 
   return (
     <div
-      className="relative bg-background border-b border-border cursor-pointer w-full timeline-markers-container"
+      className="relative bg-surface-elevated/95 border-b border-border cursor-pointer w-full timeline-markers-container"
       style={{ 
         height: `${TIMELINE_CONSTANTS.MARKERS_HEIGHT}px`,
         minWidth: zoomScale >= 1.0 ? "100%" : "auto"

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useMemo } from 'react';
 import { TimelineTrack } from '../types';
 import { TIMELINE_CONSTANTS } from '../constants';
 import useTimelineStore from '../stores/use-timeline-store';
@@ -57,7 +57,7 @@ export const useNewItemDrag = ({
   tracks,
   onNewItemDrop,
 }: UseNewItemDragProps) => {
-  const { setGhostElement, setNewItemDragState, setIsValidDrop } = useTimelineStore();
+  const { setGhostElement, setNewItemDragState } = useTimelineStore();
 
   // Track last position to avoid unnecessary updates
   const lastPositionRef = useRef<{
@@ -91,8 +91,8 @@ export const useNewItemDrag = ({
       );
 
       // Calculate track index
-      // NOTE: Markers are now in a separate container, so relativeY is already relative to tracks
-      const adjustedY = Math.max(0, relativeY);
+      const headerHeight = TIMELINE_CONSTANTS.MARKERS_HEIGHT;
+      const adjustedY = Math.max(0, relativeY - headerHeight);
       const trackHeight = TIMELINE_CONSTANTS.TRACK_HEIGHT;
       const trackIndex = Math.max(
         0,
@@ -149,9 +149,6 @@ export const useNewItemDrag = ({
 
       const topPercentage = trackIndex * (100 / tracks.length);
 
-      // Update validity state in store
-      setIsValidDrop(isValidDrop);
-
       // Update ghost element
       setGhostElement([
         {
@@ -184,14 +181,12 @@ export const useNewItemDrag = ({
       tracks,
       setGhostElement,
       setNewItemDragState,
-      setIsValidDrop,
     ]
   );
 
   const handleNewItemDragEnd = useCallback(() => {
     // Clear ghost and global state when drag ends
     setGhostElement(null);
-    setIsValidDrop(true); // Reset to valid
     lastPositionRef.current = null;
     setCurrentNewItemDragType(null);
     setCurrentNewItemDragData(null);
@@ -200,7 +195,7 @@ export const useNewItemDrag = ({
       itemType: null,
       ghostElement: null,
     });
-  }, [setGhostElement, setNewItemDragState, setIsValidDrop]);
+  }, [setGhostElement, setNewItemDragState]);
 
   const handleNewItemDragLeave = useCallback(
     (e: React.DragEvent) => {
@@ -248,7 +243,6 @@ export const useNewItemDrag = ({
 
   const clearNewItemDragState = useCallback(() => {
     setGhostElement(null);
-    setIsValidDrop(true); // Reset to valid
     lastPositionRef.current = null;
     setCurrentNewItemDragType(null);
     setCurrentNewItemDragData(null);
@@ -257,7 +251,7 @@ export const useNewItemDrag = ({
       itemType: null,
       ghostElement: null,
     });
-  }, [setGhostElement, setNewItemDragState, setIsValidDrop]);
+  }, [setGhostElement, setNewItemDragState]);
 
   // Compute if we're currently dragging a new item
   const isDraggingNewItem = !!getCurrentNewItemDragType();
@@ -267,7 +261,9 @@ export const useNewItemDrag = ({
   const currentGhostElement = ghostElement?.[0]; // Get the first ghost element
 
   // Compute newItemIsValidDrop from the current state
-  const newItemIsValidDrop = lastPositionRef.current?.isValid ?? true;
+  const newItemIsValidDrop = useMemo(() => {
+    return lastPositionRef.current?.isValid ?? true;
+  }, [lastPositionRef.current?.isValid]);
 
   return {
     newItemDragState: {

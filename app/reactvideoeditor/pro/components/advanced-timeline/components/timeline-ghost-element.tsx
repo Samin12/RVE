@@ -48,7 +48,7 @@ export const TimelineGhostElement: React.FC<TimelineGhostElementProps> = ({
   if (isFloating) {
     return (
       <div
-        className="fixed border border-(--border) rounded-[3px] pointer-events-none  z-9999 flex items-center justify-center"
+        className="fixed border border-gray-600 rounded-[3px] pointer-events-none  z-[9999] flex items-center justify-center"
         style={{
           left: floatingPosition?.x || 0,
           top: floatingPosition?.y || 0,
@@ -60,7 +60,7 @@ export const TimelineGhostElement: React.FC<TimelineGhostElementProps> = ({
         }}
       >
         {itemData && (
-          <div className="text-xs font-extralight text-white/90 text-center px-2 truncate">
+          <div className="text-xs font-light text-white/90 text-center px-2 truncate">
           </div>
         )}
       </div>
@@ -79,7 +79,7 @@ export const TimelineGhostElement: React.FC<TimelineGhostElementProps> = ({
       className="absolute border border-black/30 top-1/2 transform -translate-y-1/2 rounded-[3px] pointer-events-none  border border-black/20"
       style={{
         left: `${ghostElement.left}%`,
-        width: `${Math.max(ghostElement.width, 1)}%`,
+        width: `${Math.max(ghostElement.width, 0.1)}%`,
         height: `${TIMELINE_CONSTANTS.TRACK_ITEM_HEIGHT}px`,
         zIndex: 50,
         backgroundImage: isValidDrop ? BLUE_GRADIENT : RED_GRADIENT,

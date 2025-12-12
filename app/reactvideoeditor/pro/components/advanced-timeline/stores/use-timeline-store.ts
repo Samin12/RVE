@@ -53,6 +53,7 @@ export interface DraggedItemSnapshot {
   data?: any;
   mediaStart?: number; // Media offset start time
   mediaSrcDuration?: number; // Total source media duration
+  speed?: number; // Playback speed multiplier
 }
 
 // Type for new item drag state

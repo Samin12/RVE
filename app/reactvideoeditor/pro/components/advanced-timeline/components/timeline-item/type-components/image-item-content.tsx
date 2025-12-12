@@ -36,14 +36,15 @@ export const ImageItemContent: React.FC<ImageItemContentProps> = ({
     return (
       <div className="flex items-center h-full w-full overflow-hidden relative rounded-[3px]">
         {/* Small image thumbnail on the left */}
-        <div className="h-full aspect-square shrink-0 mr-2">
-            <div className="h-full w-full flex items-center py-2 relative">
+        <div className="h-full aspect-square flex-shrink-0 mr-2">
+
+            <div className="h-full w-full flex items-center py-2">
             <img
               src={imageSource}
               alt=""
-              draggable={false}
+              draggable="false"
               onDragStart={(e) => e.preventDefault()}
-              className="absolute inset-0 w-full h-full rounded-[1px] ml-6 object-cover"
+              className="h-full w-full rounded-[1px] ml-6 w-auto object-cover"
             />
           </div>
         </div>

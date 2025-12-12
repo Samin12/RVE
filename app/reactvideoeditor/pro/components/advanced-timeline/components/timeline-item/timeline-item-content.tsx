@@ -2,8 +2,8 @@ import React, { useRef, useEffect, useState } from 'react';
 import { TimelineItemContentFactory } from './timeline-item-content-factory';
 import { TrackItemType } from '../../types';
 import { useWaveformProcessor } from '../../hooks/use-waveform-processor';
-import { useVideoThumbnailProcessor } from '../../hooks/use-video-thumbnail-processor';
-import useTimelineStore from '../../stores/use-timeline-store';
+import { useThumbnailGenerator } from '../../hooks/use-thumbnail-generator';
+
 
 interface TimelineItemContentProps {
   label?: string;
@@ -36,20 +36,11 @@ export const TimelineItemContent: React.FC<TimelineItemContentProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
-  // Get drag info from timeline store to check if we're resizing
-  const { dragInfo, isDragging } = useTimelineStore();
-  
-  // Check if THIS specific item is currently being resized
-  const isResizing = isDragging && dragInfo && itemId && (
-    dragInfo.action === 'resize-start' || 
-    dragInfo.action === 'resize-end'
-  ) && dragInfo.id === itemId;
-
   // Calculate audio content timing - prioritize mediaStart from timeline item, then fall back to data properties
   const audioContentStart = type === TrackItemType.AUDIO 
     ? (mediaStart !== undefined 
         ? mediaStart 
-        : (data?.startFromSound !== undefined ? data.startFromSound / 30 : 0)) // Convert frames to seconds
+        : (data?.startFromSound !== undefined ? data.startFromSound : 0))
     : 0;
 
   // Generate waveform data for audio items - ALWAYS generate fresh waveforms
@@ -60,35 +51,27 @@ export const TimelineItemContent: React.FC<TimelineItemContentProps> = ({
     end - start // Duration in seconds
   );
 
-  // Calculate video content timing - prioritize mediaStart/mediaEnd from timeline item, 
-  // then fall back to data properties, finally default to 0
-  const videoContentStart = type === TrackItemType.VIDEO 
-    ? (mediaStart !== undefined 
-        ? mediaStart 
-        : (data?.videoStartTime !== undefined 
-            ? data.videoStartTime 
-            : 0)) // Default to start of video if no content timing specified
-    : 0;
-    
-  // For videoContentEnd, always calculate based on timeline duration to ensure thumbnails refresh on resize
-  const videoContentEnd = type === TrackItemType.VIDEO 
-    ? (videoContentStart + (end - start)) // Always use timeline duration for content end
-    : 0;
-
-  // Generate thumbnail data for video items
-  const thumbnailResult = useVideoThumbnailProcessor(
-    type === TrackItemType.VIDEO && (data?.src || data?.originalUrl) ? (data?.src || data?.originalUrl) : undefined,
-    videoContentStart,
-    videoContentEnd,
-    {
-      thumbnailCount: Math.max(4, Math.floor(dimensions.width / 30)), // Increased density: one thumbnail every 30px instead of 60px
-      thumbnailSize: Math.min(dimensions.height * 2, 120), // Size based on item height
-      fps: data?.fps || 30
-    }
+  // Generate thumbnail data - always call the hook but conditionally pass parameters
+  const thumbnailResult = useThumbnailGenerator(
+    type === TrackItemType.VIDEO 
+      ? {
+          videoId: data?.content,
+          videoSrc: data?.src || data?.originalUrl,
+          duration: end - start,
+          itemWidth: dimensions.width,
+          itemHeight: dimensions.height
+        }
+      : {
+          videoId: null,
+          videoSrc: null,
+          duration: 0,
+          itemWidth: 0,
+          itemHeight: 0
+        }
   );
 
-  // Augment data with waveform information for audio items
-  const audioEnhancedData = type === TrackItemType.AUDIO 
+  // Augment data with waveform information for audio items and thumbnail information for video items
+  const enhancedData = type === TrackItemType.AUDIO 
     ? { 
         ...data, 
         // Always use the generated waveform for correct timing
@@ -96,18 +79,18 @@ export const TimelineItemContent: React.FC<TimelineItemContentProps> = ({
         // Show loading state when generating
         isLoadingWaveform: waveformResult.isLoading 
       }
-    : data;
-
-  // Augment data with thumbnail information for video items
-  const enhancedData = type === TrackItemType.VIDEO 
-    ? { 
-        ...audioEnhancedData, 
-        thumbnails: thumbnailResult.data?.thumbnails || audioEnhancedData?.thumbnails,
-        thumbnailTimestamps: thumbnailResult.data?.timestamps || audioEnhancedData?.thumbnailTimestamps,
+    : type === TrackItemType.VIDEO
+    ? {
+        ...data,
+        // Pass raw thumbnail data for rendering
+        spriteUrl: thumbnailResult.spriteUrl,
+        rectForTime: thumbnailResult.rectForTime,
         isLoadingThumbnails: thumbnailResult.isLoading,
-        thumbnailError: thumbnailResult.error
+        thumbnailError: thumbnailResult.error,
+        intervalSec: thumbnailResult.intervalSec,
+        mediaStart: mediaStart
       }
-    : audioEnhancedData;
+    : data;
 
   // Measure the container dimensions to pass to type-specific components
   useEffect(() => {
@@ -139,8 +122,8 @@ export const TimelineItemContent: React.FC<TimelineItemContentProps> = ({
       ref={containerRef}
       className="flex-1 min-w-0 h-full"
     >
-      {/* Hide content during resize operations, similar to how dragging works */}
-      {!isResizing && dimensions.width > 0 && (
+      {/* Keep content visible during resize to allow visual alignment with thumbnails/waveforms */}
+      {dimensions.width > 0 && (
         <TimelineItemContentFactory
           type={type}
           label={label}

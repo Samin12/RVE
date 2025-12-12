@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { TimelineTrack } from "../types";
 
 interface HistoryState {
@@ -11,16 +11,8 @@ export function useTimelineHistory(
   tracks: TimelineTrack[],
   setTracks: (tracks: TimelineTrack[]) => void,
   onTracksChange?: (tracks: TimelineTrack[]) => void,
-  isDragging?: boolean
+  updatePresentHistoryRef?: React.MutableRefObject<boolean>
 ) {
-  // Track if this is the very first change (initial project load)
-  const isFirstChangeRef = useRef(true);
-  
-  // Track batching state for drag operations and slider changes
-  const isBatchingRef = useRef(false);
-  const batchStartStateRef = useRef<TimelineTrack[] | null>(null);
-  const batchTimeoutRef = useRef<any| null>(null);
-
   const [history, setHistory] = useState<HistoryState>({
     past: [],
     present: tracks,
@@ -29,57 +21,42 @@ export function useTimelineHistory(
 
   // Track if we're in the middle of an undo/redo operation to prevent infinite loops
   const isUndoRedoOperation = useRef(false);
+  
+  // Track if this is the initial setup to ensure first change is captured
+  const isInitialized = useRef(false);
+  
+  // Track if we've established the baseline state (when tracks are first populated)
+  const hasEstablishedBaseline = useRef(false);
 
-  // Use the isDragging parameter passed from parent, default to false
-  const isCurrentlyDragging = isDragging || false;
+  // Aggressive batching state - batch ALL changes within time window
+  const batchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const batchStartStateRef = useRef<TimelineTrack[] | null>(null);
+  const lastChangeTimeRef = useRef<number>(0);
+  
+  // Batching configuration
+  const BATCH_WINDOW_MS = 250; // Batch changes within 250ms
+  const RAPID_CHANGE_THRESHOLD_MS = 50; // Consider changes within 50ms as "rapid"
 
-  // Function to commit a batch
+  // Function to commit any pending batch
   const commitBatch = useCallback(() => {
-    if (!isBatchingRef.current) return;
-    
-    isBatchingRef.current = false;
-    const startState = batchStartStateRef.current;
-    batchStartStateRef.current = null;
-    
-    // Clear any pending timeout
     if (batchTimeoutRef.current) {
       clearTimeout(batchTimeoutRef.current);
       batchTimeoutRef.current = null;
     }
     
-    // Only record if there was actually a change from the start of the batch
-    if (startState && JSON.stringify(startState) !== JSON.stringify(tracks)) {
-      setHistory(prev => ({
-        past: [...prev.past, startState],
-        present: tracks,
-        future: [], // Clear future when new action is performed
-      }));
-    } else {
-      // Just update present state
-      setHistory(prev => ({
-        ...prev,
-        present: tracks,
-      }));
+    if (batchStartStateRef.current) {
+      // Only save if there was actually a change from the start of the batch
+      if (JSON.stringify(batchStartStateRef.current) !== JSON.stringify(tracks)) {
+        // Save the batch start state to history, with current tracks as present
+        setHistory((prev) => ({
+          past: [...prev.past, batchStartStateRef.current!],
+          present: tracks,
+          future: [], // Clear future when new action is performed
+        }));
+      }
+      batchStartStateRef.current = null;
     }
   }, [tracks]);
-
-  // Function to start batching (can be called externally for slider operations)
-  const startBatch = useCallback(() => {
-    if (!isBatchingRef.current) {
-      isBatchingRef.current = true;
-      batchStartStateRef.current = history.present;
-    }
-    
-    // Clear any existing timeout and set a new one
-    if (batchTimeoutRef.current) {
-      clearTimeout(batchTimeoutRef.current);
-    }
-    
-    // Auto-commit batch after 500ms of inactivity (for slider operations)
-    batchTimeoutRef.current = setTimeout(() => {
-      commitBatch();
-    }, 500);
-  }, [history.present, commitBatch]);
 
   // Update history when tracks change (but not during undo/redo operations)
   useEffect(() => {
@@ -88,70 +65,109 @@ export function useTimelineHistory(
       return;
     }
 
-    // Handle drag state changes
-    if (isCurrentlyDragging && !isBatchingRef.current) {
-      // Start of drag operation - begin batching
-      isBatchingRef.current = true;
-      batchStartStateRef.current = history.present;
-    } else if (!isCurrentlyDragging && isBatchingRef.current && !batchTimeoutRef.current) {
-      // End of drag operation - commit the batch (only if not waiting for slider timeout)
-      commitBatch();
+    // Skip the very first initialization
+    if (!isInitialized.current) {
+      isInitialized.current = true;
       return;
     }
 
-    setHistory((prev) => {
-      // Don't record history if this change was from undo/redo
-      if (prev.present === tracks) return prev;
-
-      // Skip the very first initialization, but capture all subsequent changes
-      if (isFirstChangeRef.current) {
-        isFirstChangeRef.current = false;
-        return {
+    // Check if this is the first time tracks have meaningful content (baseline establishment)
+    if (!hasEstablishedBaseline.current) {
+      // Consider tracks meaningful if they have items or if there are multiple tracks
+      const hasMeaningfulContent = tracks.some(track => track.items.length > 0) || tracks.length > 1;
+      
+      if (hasMeaningfulContent) {
+        // This is our baseline state - update present but don't add to history
+        hasEstablishedBaseline.current = true;
+        setHistory((prev) => ({
           ...prev,
           present: tracks,
-        };
+        }));
+        return;
+      } else {
+        // Still waiting for meaningful content, don't record anything
+        return;
       }
+    }
 
-      // For non-drag changes, check if we should start batching
-      if (!isCurrentlyDragging && !isBatchingRef.current) {
-        // Check if this might be a property change (duration, position, etc.)
-        const hasPropertyChanges = tracks.some((track, trackIndex) => {
-          const prevTrack = prev.present[trackIndex];
-          if (!prevTrack) return true;
-          
-          return track.items.some((item, itemIndex) => {
-            const prevItem = prevTrack.items[itemIndex];
-            if (!prevItem) return true;
-            
-            // Check for changes that might be from sliders or continuous adjustments
-            return item.start !== prevItem.start || 
-                   item.end !== prevItem.end ||
-                   JSON.stringify(item.data) !== JSON.stringify(prevItem.data);
-          });
-        });
-        
-        if (hasPropertyChanges) {
-          // Start batching for potential slider changes
-          startBatch();
-        }
-      }
-
-      // Don't record intermediate changes during batching
-      if (isBatchingRef.current) {
-        return {
-          ...prev,
-          present: tracks,
-        };
-      }
-
-      // Record all other user changes normally
-      return {
-        past: [...prev.past, prev.present],
+    // Check if updatePresentHistoryRef is set
+    const shouldUpdatePresentHistory = updatePresentHistoryRef?.current === true;
+    
+    // If updatePresentHistoryRef is set, just update present state without adding to history
+    if (shouldUpdatePresentHistory) {
+      console.log('Replacing current "present" state with new tracks since updatePresentHistoryRef is set');
+      setHistory((prev) => ({
+        ...prev,
         present: tracks,
-        future: [], // Clear future when new action is performed
-      };
-    });
-  }, [tracks, isCurrentlyDragging, history.present, commitBatch, startBatch]);
+      }));
+      // Reset the flag after using it
+      if (updatePresentHistoryRef) {
+        updatePresentHistoryRef.current = false;
+      }
+      return;
+    }
+
+    const now = Date.now();
+    const timeSinceLastChange = now - lastChangeTimeRef.current;
+    lastChangeTimeRef.current = now;
+
+    // Check if this is a rapid change (within threshold)
+    const isRapidChange = timeSinceLastChange < RAPID_CHANGE_THRESHOLD_MS;
+
+    if (isRapidChange || batchTimeoutRef.current) {
+      // We're in rapid change mode or already batching
+      
+      // If this is the first change in a batch, save the starting state
+      if (!batchStartStateRef.current) {
+        setHistory((prev) => {
+          batchStartStateRef.current = prev.present;
+          // Just update present state, don't add to history yet
+          return {
+            ...prev,
+            present: tracks,
+          };
+        });
+      } else {
+        // Just update present state during batching
+        setHistory((prev) => ({
+          ...prev,
+          present: tracks,
+        }));
+      }
+
+      // Clear existing timeout and set new one
+      if (batchTimeoutRef.current) {
+        clearTimeout(batchTimeoutRef.current);
+      }
+
+      // Set timeout to commit batch after inactivity
+      batchTimeoutRef.current = setTimeout(() => {
+        commitBatch();
+      }, BATCH_WINDOW_MS);
+
+    } else {
+      // This is a standalone change - commit any existing batch first, then save this change
+      if (batchStartStateRef.current) {
+        commitBatch();
+        // After committing batch, we need to save this new change as well
+        // But we need to wait for the batch commit to complete first
+        setTimeout(() => {
+          setHistory((prev) => ({
+            past: [...prev.past, prev.present],
+            present: tracks,
+            future: [], // Clear future when new action is performed
+          }));
+        }, 0);
+      } else {
+        // No batch pending, save this change immediately
+        setHistory((prev) => ({
+          past: [...prev.past, prev.present],
+          present: tracks,
+          future: [], // Clear future when new action is performed
+        }));
+      }
+    }
+  }, [tracks, commitBatch]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -163,9 +179,9 @@ export function useTimelineHistory(
   }, []);
 
   const undo = useCallback(() => {
-    // Don't allow undo during batch operations
-    if (isBatchingRef.current) {
-      return;
+    // Commit any pending batch before undo
+    if (batchStartStateRef.current) {
+      commitBatch();
     }
 
     setHistory((prev) => {
@@ -187,12 +203,12 @@ export function useTimelineHistory(
         future: [prev.present, ...prev.future],
       };
     });
-  }, [setTracks, onTracksChange]);
+  }, [setTracks, onTracksChange, commitBatch]);
 
   const redo = useCallback(() => {
-    // Don't allow redo during batch operations
-    if (isBatchingRef.current) {
-      return;
+    // Commit any pending batch before redo
+    if (batchStartStateRef.current) {
+      commitBatch();
     }
 
     setHistory((prev) => {
@@ -214,24 +230,30 @@ export function useTimelineHistory(
         future: newFuture,
       };
     });
-  }, [setTracks, onTracksChange]);
+  }, [setTracks, onTracksChange, commitBatch]);
 
   const clearHistory = useCallback(() => {
+    // Clear any pending batch
+    if (batchTimeoutRef.current) {
+      clearTimeout(batchTimeoutRef.current);
+      batchTimeoutRef.current = null;
+    }
+    batchStartStateRef.current = null;
+
     setHistory({
       past: [],
       present: tracks,
       future: [],
     });
-    isFirstChangeRef.current = false; // Reset initialization flag
+    isInitialized.current = false; // Reset initialization flag
+    hasEstablishedBaseline.current = false; // Reset baseline flag
   }, [tracks]);
 
   return {
     undo,
     redo,
     clearHistory,
-    canUndo: history.past.length > 0 && !isBatchingRef.current,
-    canRedo: history.future.length > 0 && !isBatchingRef.current,
-    startBatch, // Expose for external use
-    commitBatch, // Expose for external use
+    canUndo: history.past.length > 0,
+    canRedo: history.future.length > 0,
   };
 } 
