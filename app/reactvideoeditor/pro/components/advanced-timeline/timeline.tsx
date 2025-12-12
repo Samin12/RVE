@@ -528,20 +528,6 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
             onNewItemDrop={onNewItemDrop}
           />
         </div>
-
-        <div className="hidden md:block bg-background">
-          <TimelineTrackGutter 
-            tracks={tracks}
-          />
-        </div>
-      </div>
-
-      {/* Horizontal gutter at the bottom */}
-      <div className="hidden md:block bg-background">
-        <TimelineHorizontalGutter 
-          zoomScale={zoomScale}
-          totalDuration={viewportDuration}
-        />
       </div>
     </div>
   );

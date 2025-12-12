@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
 
-import { ZoomOut, ZoomIn, Maximize } from "lucide-react";
+import { ZoomOut, ZoomIn, Maximize, AlignHorizontalSpaceAround } from "lucide-react";
 import Image from "next/image";
 
 import { Button } from 'components/ui/button';
@@ -112,7 +112,6 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({
           <TooltipContent
             side="top"
             sideOffset={5}
-            className="bg-white dark:bg-gray-900 text-xs px-2 py-1 rounded-md z-[9999] border border-gray-200 dark:border-gray-700"
             align="center"
           >
             <span className="text-gray-700 dark:text-zinc-200">Zoom Out</span>
@@ -154,7 +153,6 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({
           <TooltipContent
             side="top"
             sideOffset={5}
-            className="bg-white dark:bg-gray-900 text-xs px-2 py-1 rounded-md z-[9999] border border-gray-200 dark:border-gray-700"
             align="center"
           >
             <span className="text-gray-700 dark:text-zinc-200">Zoom In</span>
@@ -177,7 +175,7 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({
               onTouchStart={(e) => e.preventDefault()}
               style={{ WebkitTapHighlightColor: 'transparent' }}
             >
-              <Maximize className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <AlignHorizontalSpaceAround className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </Button>
           </TooltipTrigger>
           <TooltipContent

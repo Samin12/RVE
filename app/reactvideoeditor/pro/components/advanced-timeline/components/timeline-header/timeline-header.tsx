@@ -15,7 +15,10 @@ interface TimelineHeaderProps {
   currentTime?: number;
   showZoomControls?: boolean;
   zoomScale?: number;
-  setZoomScale?: (scale: number) => void;
+  setZoomScale?: (scale: number, isDragging?: boolean) => void;
+  resetZoom?: () => void;
+  startSliderDrag?: () => void;
+  endSliderDrag?: () => void;
   // Playback controls
   isPlaying?: boolean;
   onPlay?: () => void;
@@ -60,6 +63,9 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
   showZoomControls = false,
   zoomScale,
   setZoomScale,
+  resetZoom,
+  startSliderDrag,
+  endSliderDrag,
   isPlaying = false,
   onPlay,
   onPause,
@@ -197,8 +203,10 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
         {showZoomControls && zoomScale !== undefined && setZoomScale && (
           <ZoomControls
             zoomScale={zoomScale}
-            
             setZoomScale={setZoomScale}
+            resetZoom={resetZoom}
+            startSliderDrag={startSliderDrag}
+            endSliderDrag={endSliderDrag}
           />
         )}
         

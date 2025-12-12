@@ -330,7 +330,7 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
 
   return (
     <div
-      className="relative bg-surface-elevated/95 border-b border-border cursor-pointer w-full timeline-markers-container"
+      className="relative bg-background border-b border-border cursor-pointer w-full timeline-markers-container"
       style={{ 
         height: `${TIMELINE_CONSTANTS.MARKERS_HEIGHT}px`,
         minWidth: zoomScale >= 1.0 ? "100%" : "auto"
