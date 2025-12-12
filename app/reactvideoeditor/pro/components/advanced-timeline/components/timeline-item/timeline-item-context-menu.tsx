@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from '../../../ui/context-menu';
-import { Copy, SquareSplitHorizontal, Trash2 } from 'lucide-react';
+import { Copy, Scissors, Trash2 } from 'lucide-react';
 
 
 interface TimelineItemContextMenuProps {
@@ -43,7 +43,7 @@ export const TimelineItemContextMenu: React.FC<TimelineItemContextMenuProps> = (
         <>
           <ContextMenuSeparator />
           <ContextMenuItem onClick={onSplit}>
-            <SquareSplitHorizontal className="mr-2 h-4 w-4" />
+            <Scissors className="mr-2 h-4 w-4" />
             <span>Split at playhead</span>
           </ContextMenuItem>
         </>
