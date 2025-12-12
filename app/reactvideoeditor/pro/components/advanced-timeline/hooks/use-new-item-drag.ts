@@ -1,4 +1,4 @@
-import { useCallback, useRef, useMemo } from 'react';
+import { useCallback, useRef } from 'react';
 import { TimelineTrack } from '../types';
 import { TIMELINE_CONSTANTS } from '../constants';
 import useTimelineStore from '../stores/use-timeline-store';
@@ -57,7 +57,7 @@ export const useNewItemDrag = ({
   tracks,
   onNewItemDrop,
 }: UseNewItemDragProps) => {
-  const { setGhostElement, setNewItemDragState } = useTimelineStore();
+  const { setGhostElement, setNewItemDragState, setIsValidDrop } = useTimelineStore();
 
   // Track last position to avoid unnecessary updates
   const lastPositionRef = useRef<{
@@ -149,6 +149,9 @@ export const useNewItemDrag = ({
 
       const topPercentage = trackIndex * (100 / tracks.length);
 
+      // Update validity state in store (triggers ghost color change)
+      setIsValidDrop(isValidDrop);
+
       // Update ghost element
       setGhostElement([
         {
@@ -181,6 +184,7 @@ export const useNewItemDrag = ({
       tracks,
       setGhostElement,
       setNewItemDragState,
+      setIsValidDrop,
     ]
   );
 
@@ -190,12 +194,13 @@ export const useNewItemDrag = ({
     lastPositionRef.current = null;
     setCurrentNewItemDragType(null);
     setCurrentNewItemDragData(null);
+    setIsValidDrop(true); // Reset to default valid state
     setNewItemDragState({
       isDragging: false,
       itemType: null,
       ghostElement: null,
     });
-  }, [setGhostElement, setNewItemDragState]);
+  }, [setGhostElement, setNewItemDragState, setIsValidDrop]);
 
   const handleNewItemDragLeave = useCallback(
     (e: React.DragEvent) => {
@@ -246,24 +251,23 @@ export const useNewItemDrag = ({
     lastPositionRef.current = null;
     setCurrentNewItemDragType(null);
     setCurrentNewItemDragData(null);
+    setIsValidDrop(true); // Reset to default valid state
     setNewItemDragState({
       isDragging: false,
       itemType: null,
       ghostElement: null,
     });
-  }, [setGhostElement, setNewItemDragState]);
+  }, [setGhostElement, setNewItemDragState, setIsValidDrop]);
 
   // Compute if we're currently dragging a new item
   const isDraggingNewItem = !!getCurrentNewItemDragType();
 
-  // Get the current ghost element from the timeline store reactively
-  const { ghostElement } = useTimelineStore();
+  // Get the current ghost element and isValidDrop from the timeline store reactively
+  const { ghostElement, isValidDrop: storeIsValidDrop } = useTimelineStore();
   const currentGhostElement = ghostElement?.[0]; // Get the first ghost element
 
-  // Compute newItemIsValidDrop from the current state
-  const newItemIsValidDrop = useMemo(() => {
-    return lastPositionRef.current?.isValid ?? true;
-  }, [lastPositionRef.current?.isValid]);
+  // Use the store's isValidDrop for reactivity
+  const newItemIsValidDrop = storeIsValidDrop;
 
   return {
     newItemDragState: {
