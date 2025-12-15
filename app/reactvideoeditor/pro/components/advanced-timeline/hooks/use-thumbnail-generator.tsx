@@ -1,6 +1,10 @@
 import { getOrCreateThumbnailSprite, ThumbnailRect } from 'app/reactvideoeditor/pro/utils/general/thumbnail-cache';
 import React, { useState, useEffect, useRef } from 'react';
 
+// Module-level tracking for background thumbnail generation to prevent race conditions
+// across multiple hook instances using the same video
+const backgroundGenerationStarted = new Set<string>();
+const backgroundGenerationReady = new Set<string>();
 
 // Thumbnail generation intervals
 const ZOOMED_IN_SHORT_INTERVAL_SEC  = 1;   // This is the lowest we'll go when zoomed in for a video under 7 minute
@@ -53,10 +57,11 @@ export const useThumbnailGenerator = ({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const startedBackgroundGenerationRef = useRef(false);
   const zoomedOutIntervalRef = useRef(0);
-  const backgroundThumbnailsReadyRef = useRef(false);
   const currentCacheKeyRef = useRef<string | null>(null);
+  
+  // Create a stable background cache key for this video+interval combo
+  const backgroundCacheKeyRef = useRef<string | null>(null);
 
   const isShortVideo = duration < ZOOMED_IN_SHORT_CUT_OFF_DURATION_SEC;
   const isLongVideo = duration > ZOOMED_IN_LONG_CUT_OFF_DURATION_SEC;
@@ -71,7 +76,8 @@ export const useThumbnailGenerator = ({
   const determineInterval = (duration: number, itemWidth: number): number => {
     // If the zoomed in thumbnails are ready, always use them since they are the most accurate else we'll use the zoomed
     // out interval...
-    if (backgroundThumbnailsReadyRef.current) {
+    const bgCacheKey = backgroundCacheKeyRef.current;
+    if (bgCacheKey && backgroundGenerationReady.has(bgCacheKey)) {
         return zoomedInIntervalSec;
     }
 
@@ -161,31 +167,37 @@ export const useThumbnailGenerator = ({
     // Generate background thumbnails if using zoomed-out interval
     const generateBackgroundThumbnails = () => {
       if (intervalSec > zoomedInIntervalSec) {
-        // We only do this once so if we've already started, don't do it again...
-        if (startedBackgroundGenerationRef.current) {
+        // Create cache key for background generation
+        const bgCacheKey = generateCacheKey(zoomedInIntervalSec);
+        backgroundCacheKeyRef.current = bgCacheKey;
+        
+        // Use module-level Set to prevent race conditions across multiple hook instances.
+        // Check and add atomically (JS is single-threaded so this is safe within sync code)
+        if (backgroundGenerationStarted.has(bgCacheKey)) {
           return;
         }
+        backgroundGenerationStarted.add(bgCacheKey);
 
-        startedBackgroundGenerationRef.current = true;
-
-        console.log(`[ThumbnailGenerator] Starting background generation for ${zoomedInIntervalSec}s interval`);
+        console.log(`[ThumbnailGenerator] Starting background generation for ${zoomedInIntervalSec}s interval (key: ${bgCacheKey})`);
 
         // Just kick off the process - don't wait for or use the result
-        const backgroundCacheKey = generateCacheKey(zoomedInIntervalSec);
         getOrCreateThumbnailSprite(
-          backgroundCacheKey,
+          bgCacheKey,
           videoSrc,
           zoomedInIntervalSec, // Always use zoomed-in interval for background
           THUMBNAIL_HEIGHT_PX
         ).then(() => {
-          // Mark background thumbnails as ready
-          backgroundThumbnailsReadyRef.current = true;
-          console.log(`[ThumbnailGenerator] Background thumbnails ready! Will now use ${zoomedInIntervalSec}s interval`);
+          // Mark background thumbnails as ready at module level
+          backgroundGenerationReady.add(bgCacheKey);
+          console.log(`[ThumbnailGenerator] Background thumbnails ready! Will now use ${zoomedInIntervalSec}s interval (key: ${bgCacheKey})`);
         }).catch(err => {
-          // Silently fail background generation - it's not critical
+          // On failure, remove from started set so it can be retried
+          backgroundGenerationStarted.delete(bgCacheKey);
           console.warn('Background thumbnail generation failed:', err);
         });
       } else {
+        // Even when not doing background generation, set the cache key so determineInterval works
+        backgroundCacheKeyRef.current = generateCacheKey(zoomedInIntervalSec);
         console.log(`[ThumbnailGenerator] Skipping background generation (using ${intervalSec}s interval)`);
       }
     };
