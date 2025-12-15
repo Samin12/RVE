@@ -5,7 +5,8 @@
  * Used for iframe communication, server persistence, and media caching.
  */
 
-import { Overlay } from '../types';
+
+import { Overlay } from '../../types';
 import { getCachedMediaOriginalUrl, getCachedMedia, cacheMedia } from './media-cache';
 
 // Map to store original URL to blob URL mappings for restoration

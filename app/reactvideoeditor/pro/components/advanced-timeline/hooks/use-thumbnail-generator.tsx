@@ -198,22 +198,25 @@ export const useThumbnailGenerator = ({
     };
   }, [videoSrc, videoId, intervalSec]);
 
-  // Create sprite URL from blob
-  const spriteUrl = React.useMemo(() => {
-    const url = spriteBlob ? URL.createObjectURL(spriteBlob) : null;
-    console.log(`[ThumbnailGenerator] Creating sprite URL: ${url} (cache key: ${currentCacheKeyRef.current})`);
-    return url;
-  }, [spriteBlob]);
+  // Create sprite URL from blob and handle cleanup in the same effect
+  // This ensures the cleanup function always revokes the exact URL it created
+  const [spriteUrl, setSpriteUrl] = useState<string | null>(null);
 
-  // Cleanup blob URL when component unmounts or spriteBlob changes
   useEffect(() => {
+    if (!spriteBlob) {
+      setSpriteUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(spriteBlob);
+    console.log(`[ThumbnailGenerator] Creating sprite URL: ${url} (cache key: ${currentCacheKeyRef.current})`);
+    setSpriteUrl(url);
+
     return () => {
-      if (spriteUrl) {
-        console.log(`[ThumbnailGenerator] Cleaning up sprite URL: ${spriteUrl} (cache key: ${currentCacheKeyRef.current})`);
-        URL.revokeObjectURL(spriteUrl);
-      }
+      console.log(`[ThumbnailGenerator] Cleaning up sprite URL: ${url} (cache key: ${currentCacheKeyRef.current})`);
+      URL.revokeObjectURL(url);
     };
-  }, [spriteUrl]);
+  }, [spriteBlob]);
 
   return {
     spriteUrl,

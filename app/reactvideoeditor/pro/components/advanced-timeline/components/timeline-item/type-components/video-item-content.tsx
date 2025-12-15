@@ -123,8 +123,8 @@ export const VideoItemContent: React.FC<VideoItemContentProps> = ({
     img.src = spriteUrl;
   }, [spriteUrl]);
 
-  // Helper function to calculate optimal thumbnail width
-  const calculateOptimalThumbnailWidth = useCallback(() => {
+  // Memoized optimal thumbnail width calculation
+  const optimalThumbnailWidth = useMemo(() => {
     if (!rectForTime) return MIN_THUMBNAIL_WIDTH;
     
     const rect0 = rectForTime(0);
@@ -137,69 +137,31 @@ export const VideoItemContent: React.FC<VideoItemContentProps> = ({
     const timePerPixel = (end - start) / itemWidth;
     const pixelsForInterval = Math.max(1, Math.floor(intervalSec / timePerPixel));
 
-    if (pixelsForInterval > maxWidth) {
-      let largestDivisor = 1;
-      for (let divisor = 2; divisor <= pixelsForInterval; divisor++) {
-        if (pixelsForInterval % divisor === 0) {
-          largestDivisor = divisor;
-          break;
-        }
-      }
-      const calculatedWidth = Math.floor(pixelsForInterval / largestDivisor);
-      if (calculatedWidth >= minWidth && calculatedWidth <= maxWidth) return calculatedWidth;
-
-      let optimalWidth = minWidth;
-      for (let divisor = largestDivisor; divisor >= 1; divisor--) {
-        const candidateWidth = Math.floor(pixelsForInterval / divisor);
-        if (candidateWidth >= minWidth && candidateWidth <= maxWidth) {
-          optimalWidth = candidateWidth;
-          break;
-        }
-      }
-      if (optimalWidth === minWidth) {
-        let bestWidth = minWidth;
-        let bestRemainder = Infinity;
-        for (let width = minWidth; width <= maxWidth; width++) {
-          const remainder = pixelsForInterval % width;
-          const normalizedRemainder = Math.min(remainder, width - remainder);
-          if (normalizedRemainder < bestRemainder) {
-            bestRemainder = normalizedRemainder;
-            bestWidth = width;
-          }
-        }
-        optimalWidth = bestWidth;
-      }
-      return optimalWidth;
-    } else {
-      let optimalWidth = maxWidth;
-      for (let width = Math.floor(maxWidth); width >= minWidth; width--) {
-        if (pixelsForInterval % width === 0) {
-          optimalWidth = width;
-          break;
-        }
-      }
-      if (optimalWidth === maxWidth) {
-        let bestWidth = minWidth;
-        let bestRemainder = Infinity;
-        for (let width = minWidth; width <= maxWidth; width++) {
-          const remainder = pixelsForInterval % width;
-          const normalizedRemainder = Math.min(remainder, width - remainder);
-          if (normalizedRemainder < bestRemainder) {
-            bestRemainder = normalizedRemainder;
-            bestWidth = width;
-          }
-        }
-        optimalWidth = bestWidth;
-      }
-      return optimalWidth;
+    // Find width in [minWidth, maxWidth] that divides pixelsForInterval most evenly
+    // Check for perfect divisors first (prefer larger widths for better quality)
+    for (let width = maxWidth; width >= minWidth; width--) {
+      if (pixelsForInterval % width === 0) return width;
     }
+    
+    // No perfect divisor - find width with smallest normalized remainder
+    let bestWidth = minWidth;
+    let bestRemainder = Infinity;
+    for (let width = minWidth; width <= maxWidth; width++) {
+      const remainder = pixelsForInterval % width;
+      const normalizedRemainder = Math.min(remainder, width - remainder);
+      if (normalizedRemainder < bestRemainder) {
+        bestRemainder = normalizedRemainder;
+        bestWidth = width;
+      }
+    }
+    return bestWidth;
   }, [rectForTime, itemHeight, end, start, itemWidth, intervalSec]);
 
   // Helper function to render thumbnails
   const renderThumbnails = useCallback(() => {
     if (!spriteUrl || !rectForTime) return null;
 
-    const thumbnailWidth = calculateOptimalThumbnailWidth();
+    const thumbnailWidth = optimalThumbnailWidth;
     const thumbnailCount = Math.ceil(itemWidth / thumbnailWidth);
     const timePerPixel = (end - start) / itemWidth;
     
@@ -249,7 +211,7 @@ export const VideoItemContent: React.FC<VideoItemContentProps> = ({
         {hoverOverlay}
       </div>
     );
-  }, [spriteUrl, rectForTime, calculateOptimalThumbnailWidth, itemWidth, end, start, mediaStart, fps, segments, itemHeight, spriteNaturalSize, hoverOverlay]);
+  }, [spriteUrl, rectForTime, optimalThumbnailWidth, itemWidth, end, start, mediaStart, fps, segments, itemHeight, spriteNaturalSize, hoverOverlay]);
 
   // Show thumbnails if we have them and they're ready and loading has been going for less than 1 second
   if (spriteUrl && rectForTime && (isShowingThumbnails || (isLoadingThumbnails && !showLoading))) {

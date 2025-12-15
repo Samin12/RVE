@@ -183,7 +183,7 @@ export const revokeBlobUrl = (blobUrl: string): void => {
  */
 export const revokeAllBlobUrls = (): void => {
   try {
-    for (const blobUrl of blobUrlToOriginalUrlMap.keys()) {
+    for (const blobUrl of Array.from(blobUrlToOriginalUrlMap.keys())) {
       URL.revokeObjectURL(blobUrl);
     }
     blobUrlToOriginalUrlMap.clear();

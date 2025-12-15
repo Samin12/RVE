@@ -98,6 +98,7 @@ describe("useNewItemDrag", () => {
       setNewItemDragState: mockSetNewItemDragState,
       setIsValidDrop: mockSetIsValidDrop,
       ghostElement: null,
+      isValidDrop: true,
     });
 
     // Clear global state
