@@ -16,12 +16,12 @@ export const useTimelineSettings = ({
   autoRemoveEmptyTracks, 
   onAutoRemoveEmptyTracksChange 
 }: UseTimelineSettingsProps): UseTimelineSettingsReturn => {
-  const [isAutoRemoveEnabled, setIsAutoRemoveEnabled] = useState<boolean>(Boolean(autoRemoveEmptyTracks));
+  const [isAutoRemoveEnabled, setIsAutoRemoveEnabled] = useState<boolean>(autoRemoveEmptyTracks);
   const [isSplittingEnabled, setIsSplittingEnabled] = useState<boolean>(false);
 
   // Update auto-remove setting when prop changes
   useEffect(() => {
-    setIsAutoRemoveEnabled(Boolean(autoRemoveEmptyTracks));
+    setIsAutoRemoveEnabled(autoRemoveEmptyTracks);
   }, [autoRemoveEmptyTracks]);
 
   // Toggle auto-remove empty tracks setting

@@ -78,8 +78,14 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
     // Find newly added overlays
     const newOverlays = overlays.filter(o => !prevIds.has(o.id));
     
-    // Only scroll when items are added (not on initial load)
-    if (newOverlays.length > 0 && prevIds.size > 0) {
+    // Find removed overlay IDs (to detect split operations)
+    const removedIds = Array.from(prevIds).filter(id => !currentIds.has(id));
+    
+    // Only scroll when items are genuinely added (not on initial load or split)
+    // Split operations remove 1 item and add 2, so we check if any IDs were removed
+    const isLikelySplitOrReplace = removedIds.length > 0;
+    
+    if (newOverlays.length > 0 && prevIds.size > 0 && !isLikelySplitOrReplace) {
       // Check if any of the new items are audio/sound type
       const hasAudioItem = newOverlays.some(o => o.type === OverlayType.SOUND);
       

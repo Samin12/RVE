@@ -358,7 +358,7 @@ describe("useTimelineShortcuts", () => {
     });
   });
 
-  describe("Zoom in shortcuts - Alt + Plus/=", () => {
+  describe("Zoom in shortcuts - Cmd/Ctrl + Plus/=", () => {
     it("should increase zoom scale within max limit", () => {
       renderHook(() =>
         useTimelineShortcuts({
@@ -373,7 +373,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       zoomInCallback.callback(mockEvent);
 
@@ -395,7 +395,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       zoomInCallback.callback(mockEvent);
 
@@ -419,7 +419,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       zoomInCallback.callback(mockEvent);
 
@@ -442,7 +442,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       zoomInCallback.callback(mockEvent);
 
@@ -454,7 +454,7 @@ describe("useTimelineShortcuts", () => {
     });
   });
 
-  describe("Zoom out shortcuts - Alt + Minus/-", () => {
+  describe("Zoom out shortcuts - Cmd/Ctrl + Minus/-", () => {
     it("should decrease zoom scale within min limit", () => {
       renderHook(() =>
         useTimelineShortcuts({
@@ -469,7 +469,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       zoomOutCallback.callback(mockEvent);
 
@@ -491,7 +491,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       zoomOutCallback.callback(mockEvent);
 
@@ -515,7 +515,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       zoomOutCallback.callback(mockEvent);
 
@@ -538,7 +538,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       zoomOutCallback.callback(mockEvent);
 
@@ -562,7 +562,7 @@ describe("useTimelineShortcuts", () => {
         })
       );
 
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       expect(zoomOutCallback.options).toEqual({
         keydown: true,
@@ -590,8 +590,8 @@ describe("useTimelineShortcuts", () => {
       const spaceCallback = (global as any).hotkeyCallbacks["space"];
       const undoCallback = (global as any).hotkeyCallbacks["meta+z, ctrl+z"];
       const redoCallback = (global as any).hotkeyCallbacks["meta+shift+z, ctrl+shift+z, meta+y, ctrl+y"];
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       spaceCallback.callback(mockEvent);
       undoCallback.callback(mockEvent);
@@ -647,7 +647,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomOutCallback = (global as any).hotkeyCallbacks["alt+-, alt+minus"];
+      const zoomOutCallback = (global as any).hotkeyCallbacks["meta+-, meta+minus, ctrl+-, ctrl+minus"];
       
       // Try to zoom out below minimum
       zoomOutCallback.callback(mockEvent);
@@ -658,7 +658,7 @@ describe("useTimelineShortcuts", () => {
       // Rerender with max zoom
       rerender({ zoomScale: ZOOM_CONSTRAINTS.max });
 
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       // Try to zoom in above maximum
       zoomInCallback.callback(mockEvent);
@@ -709,7 +709,7 @@ describe("useTimelineShortcuts", () => {
       );
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       zoomInCallback.callback(mockEvent);
 
@@ -769,7 +769,7 @@ describe("useTimelineShortcuts", () => {
       rerender({ setZoomScale: secondSetZoomScale });
 
       const mockEvent = createMockKeyboardEvent();
-      const zoomInCallback = (global as any).hotkeyCallbacks["alt+=, alt+plus"];
+      const zoomInCallback = (global as any).hotkeyCallbacks["meta+=, meta+plus, ctrl+=, ctrl+plus"];
       
       zoomInCallback.callback(mockEvent);
 

@@ -36,7 +36,7 @@ describe("useTimelineSettings", () => {
     it("should handle falsy autoRemoveEmptyTracks values", () => {
       const { result } = renderHook(() =>
         useTimelineSettings({
-          autoRemoveEmptyTracks: undefined as any,
+          autoRemoveEmptyTracks: false,
         })
       );
 

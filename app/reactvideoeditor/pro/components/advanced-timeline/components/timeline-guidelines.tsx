@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { TimelineTrack, TimelineItem } from '../types';
+import { TIMELINE_CONSTANTS } from '../constants';
 
 interface TimelineGuidelinesProps {
   tracks: TimelineTrack[];
@@ -98,7 +99,7 @@ export const TimelineGuidelines: React.FC<TimelineGuidelinesProps> = ({
     });
 
     return guidelines;
-  }, [tracks, isDragging, currentDragPosition, draggedItemId]);
+  }, [tracks, isDragging, currentDragPosition, draggedItemId, totalDuration]);
 
   if (!isDragging || guidelines.length === 0) {
     return null;
@@ -112,7 +113,7 @@ export const TimelineGuidelines: React.FC<TimelineGuidelinesProps> = ({
         return (
           <div
             key={`guideline-${guideline.position}-${index}`}
-            className="absolute transition-opacity duration-150 border-l border-dashed border-(--timeline-ghost)"
+            className="absolute transition-opacity duration-150 border-l border-dashed border-gray-800 dark:border-white"
             style={{
               left: `${leftPercentage}%`,
               top: 0, // Start from top since markers are in a separate container

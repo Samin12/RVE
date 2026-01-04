@@ -57,11 +57,11 @@ export const TimelineGhostMarker: React.FC<TimelineGhostMarkerProps> = ({
   // Different styling for scrubbing vs normal ghost marker
   const isScrubbingMarker = isScrubbing && !isDragging;
   const lineColor = isScrubbingMarker
-    ? "bg-(--primary)"
-    : "bg-(--primary)";
+    ? "bg-blue-600"
+    : "bg-sky-500";
   const headColor = isScrubbingMarker
-    ? "bg-(--primary)"
-    : "bg-(--primary)";
+    ? "bg-blue-600"
+    : "bg-sky-500";
 
   return (
     <div
@@ -79,7 +79,7 @@ export const TimelineGhostMarker: React.FC<TimelineGhostMarkerProps> = ({
       {/* Main marker line */}
       <div
         className={`absolute top-0 left-1/2 transform -translate-x-1/2 w-[2px] 
-          ${lineColor} `}
+          ${lineColor} shadow-lg`}
         style={{
           height: "100%",
         }}

@@ -5,7 +5,7 @@
  */
 
 const DB_NAME = "VideoEditorProDB";
-const DB_VERSION = 2;
+const DB_VERSION = 4;
 const PROJECTS_STORE = "projects";
 const AUTOSAVE_STORE = "autosave";
 

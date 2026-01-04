@@ -18,17 +18,21 @@ export const calculateViewportDuration = (contentDuration: number, zoomScale: nu
 };
 
 /**
- * Convert frame number to time in seconds
+ * Convert frame number to time in seconds with high precision
  */
 export const frameToTime = (frame: number, fps: number): number => {
-  return frame / fps;
+  // Use higher precision calculation and round to nearest millisecond
+  const timeInSeconds = frame / fps;
+  return Math.round(timeInSeconds * 1000) / 1000;
 };
 
 /**
- * Convert time in seconds to frame number
+ * Convert time in seconds to frame number with proper rounding
  */
 export const timeToFrame = (timeInSeconds: number, fps: number): number => {
-  return Math.round(timeInSeconds * fps);
+  // Round to nearest millisecond first to avoid precision issues
+  const preciseTime = Math.round(timeInSeconds * 1000) / 1000;
+  return Math.round(preciseTime * fps);
 };
 
 /**
@@ -50,4 +54,18 @@ export const getTimelineContentStyles = (zoomScale: number) => ({
   minWidth: "100%",
   willChange: "width, transform" as const,
   transform: `translateZ(0)`,
-}); 
+});
+
+/**
+ * Clear the CSS custom property for timeline marker position
+ * This allows the marker to move dynamically when seeking
+ */
+export const clearTimelineMarkerPosition = (): void => {
+  const markersContainer = document.querySelector('.timeline-markers-container') as HTMLElement;
+  if (markersContainer) {
+    const rootContainer = markersContainer.closest('.flex.flex-col.h-full') as HTMLElement;
+    if (rootContainer) {
+      rootContainer.style.removeProperty('--timeline-marker-position');
+    }
+  }
+}; 

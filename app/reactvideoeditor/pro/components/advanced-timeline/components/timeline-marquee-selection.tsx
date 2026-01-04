@@ -22,7 +22,7 @@ export const TimelineMarqueeSelection: React.FC<TimelineMarqueeSelectionProps> =
 
   return (
     <div
-      className="absolute border-[1.5px] border-(--primary) pointer-events-none rounded-sm"
+      className="absolute border-[1.5px] border-blue-500 pointer-events-none rounded-sm"
       style={{
         left: Math.min(marqueeStartPoint.x, marqueeEndPoint.x),
         top: Math.min(marqueeStartPoint.y, marqueeEndPoint.y),

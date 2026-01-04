@@ -9,6 +9,4 @@ export { useNewItemDrag, setCurrentNewItemDragType, getCurrentNewItemDragType, s
 export { useMarqueeSelection } from './use-marquee-selection';
 export { useTimelineHistory } from './use-timeline-history';
 export { useTimelineShortcuts } from './use-timeline-shortcuts';
-export { useMobileDetection } from './use-mobile-detection';
-export { useTimelineScrollSync } from './use-timeline-scroll-sync';
-export { useTimelineScroll } from './use-timeline-scroll'; 
+export { useMobileDetection } from './use-mobile-detection'; 

@@ -18,8 +18,8 @@ interface UseTimelineShortcutsProps {
  * - Space: Play/Pause
  * - Cmd/Ctrl + Z: Undo
  * - Cmd/Ctrl + Shift + Z or Cmd/Ctrl + Y: Redo
- * - Alt + Plus/=: Zoom in
- * - Alt + Minus/-: Zoom out
+ * - Cmd/Ctrl + Plus/=: Zoom in
+ * - Cmd/Ctrl + Minus/-: Zoom out
  *
  * @param {Object} props
  * @param {() => void} props.handlePlayPause - Function to toggle play/pause state
@@ -55,11 +55,6 @@ export const useTimelineShortcuts = ({
       
       e.preventDefault();
       handlePlayPause();
-    },
-    {
-      preventDefault: true,
-      enableOnFormTags: false,
-      enableOnContentEditable: false,
     }
   );
 
@@ -73,7 +68,7 @@ export const useTimelineShortcuts = ({
     if (canRedo) redo();
   });
 
-  useHotkeys("alt+=, alt+plus", (e) => {
+  useHotkeys("meta+=, meta+plus, ctrl+=, ctrl+plus", (e) => {
     e.preventDefault();
     const newScale = Math.min(
       zoomScale + ZOOM_CONSTRAINTS.step,
@@ -83,7 +78,7 @@ export const useTimelineShortcuts = ({
   });
 
   useHotkeys(
-    "alt+-, alt+minus",
+    "meta+-, meta+minus, ctrl+-, ctrl+minus",
     (e) => {
       e.preventDefault();
       const newScale = Math.max(

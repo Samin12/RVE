@@ -34,6 +34,7 @@ export const useTimelineDragAndDrop = ({
   onItemResize,
   timelineRef,
   onInsertTrackAt,
+  onInsertMultipleTracksAt,
   onCreateTracksWithItems,
   selectedItemIds = [],
 }: UseTimelineDragAndDropProps) => {
@@ -153,26 +154,19 @@ export const useTimelineDragAndDrop = ({
             // For resize-start operations, adjust mediaStart based on position change
             if (action === "resize-start") {
               const startTimeDelta = targetStart - primaryItem.originalStart;
-              // When start moves later (positive delta), we need to skip more media content at the beginning
-              // When start moves earlier (negative delta), we need to show more media content from the beginning
               calculatedMediaStart = Math.max(0, calculatedMediaStart + startTimeDelta);
-              
-              // Check if we're trying to resize before the beginning of media content
-              if (startTimeDelta < 0 && (primaryItem.mediaStart || 0) + startTimeDelta < 0) {
-                return {
-                  isValid: false,
-                  reason: `Cannot resize before the beginning of media content`
-                };
-              }
             }
             
-            const maxAllowedDuration = primaryItem.mediaSrcDuration - calculatedMediaStart;
+            // Account for playback speed when calculating max duration
+            const speed = primaryItem.speed || 1;
+            const effectiveSourceDuration = primaryItem.mediaSrcDuration / speed;
+            const maxAllowedDuration = effectiveSourceDuration - calculatedMediaStart;
             
             // Use tolerance-based comparison to handle floating point precision issues
             if (targetDuration > maxAllowedDuration + DURATION_TOLERANCE) {
               return { 
                 isValid: false, 
-                reason: `Cannot resize beyond source duration (${maxAllowedDuration.toFixed(1)}s available)` 
+                reason: `Cannot resize beyond source duration (${maxAllowedDuration.toFixed(1)}s available at ${speed}x speed)` 
               };
             }
           }
@@ -194,24 +188,19 @@ export const useTimelineDragAndDrop = ({
           };
         }
         
-        // Only apply magnetic insertion logic for move operations
-        if (action === "move") {
-          const availableItems = targetTrack.items.filter(item => !excludeIds.includes(item.id));
-          const preview = calculateMagneticInsertionPreview(
-            availableItems,
-            targetDuration,
-            targetStart
-          );
-          
-          return { 
-            isValid: true, 
-            magneticStart: preview.insertionStart,
-            magneticPreview: preview.previewItems
-          };
-        }
+        // Single item drag on magnetic track - proceed with normal magnetic logic
+        const availableItems = targetTrack.items.filter(item => !excludeIds.includes(item.id));
+        const preview = calculateMagneticInsertionPreview(
+          availableItems,
+          targetDuration,
+          targetStart
+        );
         
-        // For resize on magnetic tracks, allow without altering start via insertion logic
-        return { isValid: true };
+        return { 
+          isValid: true, 
+          magneticStart: preview.insertionStart,
+          magneticPreview: preview.previewItems
+        };
       }
       
       // For non-magnetic tracks, handle differently based on action
@@ -254,7 +243,7 @@ export const useTimelineDragAndDrop = ({
 
       return { isValid: true };
     },
-    [tracks, getDragInfo]
+    [totalDuration, tracks, getDragInfo]
   );
 
   const calculateGhostPosition = useCallback(
@@ -318,6 +307,7 @@ export const useTimelineDragAndDrop = ({
               data: draggedItem.data,
               mediaStart: draggedItem.mediaStart,
               mediaSrcDuration: draggedItem.mediaSrcDuration,
+              speed: draggedItem.speed,
             });
           }
         }
@@ -434,19 +424,11 @@ export const useTimelineDragAndDrop = ({
           const primaryItem = dragInfo.selectedItemsSnapshot.find(item => item.id === dragInfo.id);
           if (primaryItem && (primaryItem.type === 'video' || primaryItem.type === 'audio') && primaryItem.mediaSrcDuration !== undefined) {
             const startTimeDelta = newStart - primaryItem.originalStart;
-            // When start moves later (positive delta), we need to skip more media content at the beginning
-            // When start moves earlier (negative delta), we need to show more media content from the beginning
             const calculatedMediaStart = Math.max(0, (primaryItem.mediaStart || 0) + startTimeDelta);
-            
-            // Prevent resizing before the beginning of media content
-            if (startTimeDelta < 0 && calculatedMediaStart <= 0) {
-              // Can't resize earlier than the available media content
-              const maxEarlierDelta = -(primaryItem.mediaStart || 0);
-              newStart = primaryItem.originalStart + maxEarlierDelta;
-              newDuration = originalEnd - newStart;
-            }
-            
-            const maxAllowedDuration = primaryItem.mediaSrcDuration - calculatedMediaStart;
+            // Account for playback speed when calculating max duration
+            const speed = primaryItem.speed || 1;
+            const effectiveSourceDuration = primaryItem.mediaSrcDuration / speed;
+            const maxAllowedDuration = effectiveSourceDuration - calculatedMediaStart;
             
             if (newDuration > maxAllowedDuration) {
               newDuration = Math.max(MIN_ITEM_DURATION, maxAllowedDuration);
@@ -470,7 +452,10 @@ export const useTimelineDragAndDrop = ({
           const primaryItemEnd = dragInfo.selectedItemsSnapshot.find(item => item.id === dragInfo.id);
           if (primaryItemEnd && (primaryItemEnd.type === 'video' || primaryItemEnd.type === 'audio') && primaryItemEnd.mediaSrcDuration !== undefined) {
             const mediaStartOffset = primaryItemEnd.mediaStart || 0;
-            const maxAllowedDuration = primaryItemEnd.mediaSrcDuration - mediaStartOffset;
+            // Account for playback speed when calculating max duration
+            const speed = primaryItemEnd.speed || 1;
+            const effectiveSourceDuration = primaryItemEnd.mediaSrcDuration / speed;
+            const maxAllowedDuration = effectiveSourceDuration - mediaStartOffset;
             
             if (newDuration > maxAllowedDuration) {
               newDuration = Math.max(MIN_ITEM_DURATION, maxAllowedDuration);
@@ -482,14 +467,15 @@ export const useTimelineDragAndDrop = ({
           return;
       }
 
-      // Ensure boundaries
+      // Ensure boundaries - only prevent going before timeline start (negative time)
       newStart = Math.max(0, newStart);
-      if (newStart + newDuration > totalDuration) {
-        if (dragInfo.action === "move") {
-          newStart = Math.max(0, totalDuration - newDuration);
-        } else {
-          newDuration = Math.max(MIN_ITEM_DURATION, totalDuration - newStart);
-        }
+      
+      // Allow extending timeline duration for all operations (move, resize-start, resize-end)
+      // The timeline will automatically extend via useCompositionDuration when items go beyond current bounds
+      // Only constraint: resize-start operations shouldn't make duration negative
+      if (dragInfo.action === "resize-start" && newDuration < MIN_ITEM_DURATION) {
+        newDuration = MIN_ITEM_DURATION;
+        newStart = (dragInfo.startPosition + dragInfo.startDuration) - newDuration;
       }
 
       if (isMultiDrag && dragInfo.action !== "move") {
@@ -550,19 +536,15 @@ export const useTimelineDragAndDrop = ({
         for (const snapshot of dragInfo.selectedItemsSnapshot) {
           if (snapshot.id !== dragInfo.id) {
             const itemNewStart = snapshot.originalStart + deltaTime;
-            const itemDuration = snapshot.originalDuration;
             
-            // Check left boundary constraint
+            // Check left boundary constraint (prevent going before timeline start)
             if (itemNewStart < 0) {
               const leftConstraint = -snapshot.originalStart;
               constrainedDeltaTime = Math.max(constrainedDeltaTime, leftConstraint);
             }
             
-            // Check right boundary constraint
-            if (itemNewStart + itemDuration > totalDuration) {
-              const rightConstraint = totalDuration - itemDuration - snapshot.originalStart;
-              constrainedDeltaTime = Math.min(constrainedDeltaTime, rightConstraint);
-            }
+            // Remove right boundary constraint to allow timeline extension
+            // The timeline will automatically extend via useCompositionDuration when items go beyond current bounds
           }
         }
 
@@ -579,13 +561,13 @@ export const useTimelineDragAndDrop = ({
           let itemNewTrackIndex: number;
 
           if (snapshot.id === dragInfo.id) {
-            // Primary item uses constrained values
-            itemNewStart = Math.max(0, Math.min(totalDuration - finalDuration, snapshot.originalStart + deltaTime));
+            // Primary item uses constrained values (allow extending beyond totalDuration)
+            itemNewStart = Math.max(0, snapshot.originalStart + deltaTime);
             itemNewDuration = finalDuration;
             itemNewTrackIndex = Math.max(0, Math.min(tracks.length - 1, snapshot.originalRow + finalDeltaTrack));
           } else {
-            // Other items maintain relative position to primary using constrained deltas
-            itemNewStart = Math.max(0, Math.min(totalDuration - snapshot.originalDuration, snapshot.originalStart + deltaTime));
+            // Other items maintain relative position to primary using constrained deltas (allow extending beyond totalDuration)
+            itemNewStart = Math.max(0, snapshot.originalStart + deltaTime);
             itemNewDuration = snapshot.originalDuration;
             itemNewTrackIndex = Math.max(0, Math.min(tracks.length - 1, snapshot.originalRow + finalDeltaTrack));
           }
@@ -671,8 +653,8 @@ export const useTimelineDragAndDrop = ({
       getDragInfo,
       timelineRef,
       totalDuration,
-      tracks,
-      snapToGridAndEdges,
+      tracks.length,
+      snapToGrid,
       validateDropPosition,
       calculateGhostPosition,
       setGhostElement,
@@ -797,6 +779,7 @@ export const useTimelineDragAndDrop = ({
     onItemMove,
     onItemResize,
     onInsertTrackAt,
+    onInsertMultipleTracksAt,
     onCreateTracksWithItems,
   ]);
 

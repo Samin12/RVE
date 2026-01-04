@@ -1,7 +1,6 @@
 import React from 'react';
-import {  LetterText, Type } from 'lucide-react';
+import { LetterText } from 'lucide-react';
 import { TimelineItemLabel } from './timeline-item-label';
-import useZoomStore from '../../../stores/use-zoom-store';
 import { Caption } from '../../../../../types';
 import { BaseItemContentProps } from '../timeline-item-content-factory';
 
@@ -32,8 +31,6 @@ export const CaptionItemContent: React.FC<CaptionItemContentProps> = ({
   currentFrame,
   fps = 30,
 }) => {
-  const { zoomState } = useZoomStore();
-  const zoomScale = zoomState.scale;
   
   // Calculate duration and frame information
   const durationInSeconds = end - start;
@@ -43,7 +40,8 @@ export const CaptionItemContent: React.FC<CaptionItemContentProps> = ({
   const totalDurationSeconds = durationInSeconds;
   
   // Determine if we should show the simple label or detailed word blocks
-  const shouldShowLabel = zoomScale <= 1 && totalDurationSeconds > 20;
+  // Simplified: just check if duration is too long (> 20 seconds)
+  const shouldShowLabel = totalDurationSeconds > 20;
 
   if (shouldShowLabel || !captions.length) {
     // Simple label mode for zoomed out view or when no detailed caption data is available
@@ -62,11 +60,11 @@ export const CaptionItemContent: React.FC<CaptionItemContentProps> = ({
             isHovering ? 'ml-6' : 'ml-4'
           }`}>
             <div className="flex items-center p-1 rounded-sm overflow-hidden bg-caption-overlay/90">
-              <div className="shrink-0 mr-2 flex items-center overflow-hidden">
-                <LetterText className="w-4 h-4 shrink-0 text-caption-item-active-foreground" />
+              <div className="flex-shrink-0 mr-2 flex items-center overflow-hidden">
+                <LetterText className="w-4 h-4 flex-shrink-0 text-caption-item-active-foreground" />
               </div>
               <div className="min-w-0 overflow-hidden">
-                <div className="truncate text-xs font-extralight whitespace-nowrap text-caption-item-active-foreground">
+                <div className="truncate text-xs font-normal whitespace-nowrap text-caption-item-active-foreground">
  CAPTIONS   ({totalWords} words)
                 </div>
               </div>
@@ -78,8 +76,8 @@ export const CaptionItemContent: React.FC<CaptionItemContentProps> = ({
       // Fall back to the original simple label
       return (
         <TimelineItemLabel 
-          icon={Type}
-          label={label}
+          icon={LetterText}
+          label={"Subtitles"} // Not sure where label is coming from so just hard coding for now
           defaultLabel="CAPTION"
           iconClassName={iconClassName}
           isHovering={isHovering} // Pass hover state
@@ -89,14 +87,9 @@ export const CaptionItemContent: React.FC<CaptionItemContentProps> = ({
   }
 
   // Detailed mode - show individual words as blocks
-  // Improved font size calculation with logarithmic scaling
+  // Use a consistent font size
   const getFontSize = () => {
-    const minSize = 8;
-    const maxSize = 11; // Reduced from 12
-    // Use logarithmic scaling for smoother growth at higher zoom levels
-    const scale = Math.log10(zoomScale + 1);
-    const size = minSize + Math.min(scale * 2, 3) * ((maxSize - minSize) / 3);
-    return `${Math.round(size)}px`;
+    return '10px'; // Fixed size for simplicity
   };
 
   // Calculate current time in milliseconds relative to this item's start
@@ -136,7 +129,7 @@ export const CaptionItemContent: React.FC<CaptionItemContentProps> = ({
               return (
                 <div
                   key={wordIndex}
-                  className={`flex p-[3px] items-center justify-center mx-px rounded-[3px] transition-all duration-150 ${
+                  className={`flex p-[3px] items-center justify-center mx-[1px] rounded-[3px] transition-all duration-150 ${
                     isWordActive ? "bg-caption-item-active " : "bg-caption-item-foreground"
                   }`}
                   style={{

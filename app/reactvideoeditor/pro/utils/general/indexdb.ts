@@ -11,7 +11,7 @@ import { isIndexedDBSupported } from './browser-check';
 
 // Database configuration
 const DB_NAME = 'VideoEditorDB';
-const DB_VERSION = 3; // Increment version to handle blob storage and fix version conflicts
+const DB_VERSION = 4; // Increment version to handle blob storage and fix version conflicts
 const MEDIA_STORE = 'userMedia';
 
 // Media item interface

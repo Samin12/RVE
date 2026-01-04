@@ -7,6 +7,7 @@ import {
   CaptionItemContent,
   ImageItemContent,
   StickerItemContent,
+  BlurItemContent,
 } from './type-components';
 
 // Base props that all type-specific components should accept
@@ -80,6 +81,9 @@ export const TimelineItemContentFactory: React.FC<TimelineItemContentFactoryProp
     case TrackItemType.STICKER:
       return <StickerItemContent {...commonProps} />;
       
+    case TrackItemType.BLUR:
+      return <BlurItemContent {...commonProps} />;
+      
     // Handle custom/unknown types with a generic fallback
     default:
       return <DefaultItemContent {...commonProps} type={type} />;
@@ -96,12 +100,12 @@ const DefaultItemContent: React.FC<BaseItemContentProps & { type?: string }> = (
 }) => {
   return (
     <div className="flex items-center h-full w-full overflow-hidden px-2">
-      <div className="shrink-0 mr-2">
+      <div className="flex-shrink-0 mr-2">
         <div className="w-4 h-4 bg-white/40 rounded border border-white/60" />
       </div>
       
       <div className="flex-1 min-w-0">
-        <div className="truncate text-xs font-extralight">
+        <div className="truncate text-xs font-light">
           {label || type || 'Unknown'}
         </div>
         

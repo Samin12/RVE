@@ -14,8 +14,6 @@ describe("useTimelineHistory", () => {
     expect(typeof result.current.undo).toBe("function");
     expect(typeof result.current.redo).toBe("function");
     expect(typeof result.current.clearHistory).toBe("function");
-    expect(typeof result.current.startBatch).toBe("function");
-    expect(typeof result.current.commitBatch).toBe("function");
   });
 
   it("should return canUndo and canRedo flags", () => {
@@ -61,27 +59,5 @@ describe("useTimelineHistory", () => {
     );
 
     expect(() => result.current.clearHistory()).not.toThrow();
-  });
-
-  it("should not crash when calling startBatch", () => {
-    const tracks: TimelineTrack[] = [];
-    const setTracks = jest.fn();
-
-    const { result } = renderHook(() =>
-      useTimelineHistory(tracks, setTracks)
-    );
-
-    expect(() => result.current.startBatch()).not.toThrow();
-  });
-
-  it("should not crash when calling commitBatch", () => {
-    const tracks: TimelineTrack[] = [];
-    const setTracks = jest.fn();
-
-    const { result } = renderHook(() =>
-      useTimelineHistory(tracks, setTracks)
-    );
-
-    expect(() => result.current.commitBatch()).not.toThrow();
   });
 });

@@ -24,9 +24,14 @@ describe("SidebarContext", () => {
   });
 
   it("should throw error when used outside provider", () => {
+    // Suppress React error boundary console output during this test
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    
     expect(() => {
       renderHook(() => useEditorSidebar());
     }).toThrow("useEditorSidebar must be used within a SidebarProvider");
+    
+    consoleSpy.mockRestore();
   });
 
   it("should initialize with VIDEO as default active panel", () => {

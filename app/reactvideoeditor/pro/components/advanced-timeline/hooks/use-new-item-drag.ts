@@ -91,8 +91,8 @@ export const useNewItemDrag = ({
       );
 
       // Calculate track index
-      // NOTE: Markers are now in a separate container, so relativeY is already relative to tracks
-      const adjustedY = Math.max(0, relativeY);
+      const headerHeight = TIMELINE_CONSTANTS.MARKERS_HEIGHT;
+      const adjustedY = Math.max(0, relativeY - headerHeight);
       const trackHeight = TIMELINE_CONSTANTS.TRACK_HEIGHT;
       const trackIndex = Math.max(
         0,
@@ -149,7 +149,7 @@ export const useNewItemDrag = ({
 
       const topPercentage = trackIndex * (100 / tracks.length);
 
-      // Update validity state in store
+      // Update validity state in store (triggers ghost color change)
       setIsValidDrop(isValidDrop);
 
       // Update ghost element
@@ -191,10 +191,10 @@ export const useNewItemDrag = ({
   const handleNewItemDragEnd = useCallback(() => {
     // Clear ghost and global state when drag ends
     setGhostElement(null);
-    setIsValidDrop(true); // Reset to valid
     lastPositionRef.current = null;
     setCurrentNewItemDragType(null);
     setCurrentNewItemDragData(null);
+    setIsValidDrop(true); // Reset to default valid state
     setNewItemDragState({
       isDragging: false,
       itemType: null,
@@ -248,10 +248,10 @@ export const useNewItemDrag = ({
 
   const clearNewItemDragState = useCallback(() => {
     setGhostElement(null);
-    setIsValidDrop(true); // Reset to valid
     lastPositionRef.current = null;
     setCurrentNewItemDragType(null);
     setCurrentNewItemDragData(null);
+    setIsValidDrop(true); // Reset to default valid state
     setNewItemDragState({
       isDragging: false,
       itemType: null,
@@ -262,12 +262,12 @@ export const useNewItemDrag = ({
   // Compute if we're currently dragging a new item
   const isDraggingNewItem = !!getCurrentNewItemDragType();
 
-  // Get the current ghost element from the timeline store reactively
-  const { ghostElement } = useTimelineStore();
+  // Get the current ghost element and isValidDrop from the timeline store reactively
+  const { ghostElement, isValidDrop: storeIsValidDrop } = useTimelineStore();
   const currentGhostElement = ghostElement?.[0]; // Get the first ghost element
 
-  // Compute newItemIsValidDrop from the current state
-  const newItemIsValidDrop = lastPositionRef.current?.isValid ?? true;
+  // Use the store's isValidDrop for reactivity
+  const newItemIsValidDrop = storeIsValidDrop;
 
   return {
     newItemDragState: {
