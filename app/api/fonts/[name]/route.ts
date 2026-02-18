@@ -13,10 +13,10 @@ import { GOOGLE_FONTS_DATABASE } from '../../../reactvideoeditor/pro/data/google
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { name: string } }
+  { params }: { params: Promise<{ name: string }> }
 ) {
   try {
-    const fontFamily = params.name;
+    const { name: fontFamily } = await params;
     
     // Find the font in the database
     const fontInfo = GOOGLE_FONTS_DATABASE.find(
