@@ -1,24 +1,30 @@
 version: 2
+
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 10
+
+    # reduce noise
+    open-pull-requests-limit: 3
+
+    # group updates
     groups:
-      # Group minor/patch updates to reduce PR noise
       production-dependencies:
         dependency-type: "production"
         update-types:
           - "minor"
           - "patch"
+
       dev-dependencies:
         dependency-type: "development"
         update-types:
           - "minor"
           - "patch"
-    # Keep Remotion packages in sync
+
+    # keep Remotion majors manual (VERY smart for RVE)
     ignore:
       - dependency-name: "@remotion/*"
         update-types: ["version-update:semver-major"]
