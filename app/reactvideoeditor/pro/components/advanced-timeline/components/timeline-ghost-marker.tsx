@@ -66,6 +66,7 @@ export const TimelineGhostMarker: React.FC<TimelineGhostMarkerProps> = ({
   return (
     <div
       className="absolute top-0 pointer-events-none z-40"
+      data-ghost-marker
       style={{
         // Position controlled by CSS custom properties - NO REACT RE-RENDERS!
         left: 'var(--ghost-marker-position, 0%)',
@@ -74,6 +75,7 @@ export const TimelineGhostMarker: React.FC<TimelineGhostMarkerProps> = ({
         height: "100%",
         width: "24px", // Wider interaction area to match timeline marker
         transition: 'opacity 0.1s ease-out', // Smooth show/hide
+        willChange: "left, opacity", // Performance hint for GPU compositing
       }}
     >
       {/* Main marker line */}

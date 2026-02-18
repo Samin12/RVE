@@ -171,7 +171,10 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
       )}
 
       <div className="flex items-center space-x-1">
-        <span className="text-xs font-extralight text-text-primary tabular-nums">
+        <span
+          data-playback-time="current"
+          className="text-xs font-extralight text-text-primary tabular-nums"
+        >
           {formatTime(currentTime)}
         </span>
         <span className="text-xs font-extralight text-text-tertiary">

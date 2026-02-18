@@ -102,43 +102,61 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
   onDragStateChange,
   zoomScale = 1
 }) => {
+  // PERFORMANCE OPTIMIZED: Direct DOM updates during drag with throttled video scrubbing
+  // - Cache getBoundingClientRect() once on mousedown
+  // - During drag: update playhead DOM directly (instant), throttle onTimeClick() for video scrub
+  // - On mouseup: call onTimeClick() with final position to sync React state
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!onTimeClick) return;
-    
+
     e.preventDefault();
     e.stopPropagation();
 
     const startX = e.clientX;
     const startY = e.clientY;
     let hasMoved = false;
+    let lastTimeInSeconds = 0;
+    let lastScrubTime = 0; // For throttling onTimeClick during scrub
+    const SCRUB_THROTTLE_MS = 50; // Throttle video updates to ~20fps during scrub
+
+    // Cache rect and playhead element once at start
+    const container = document.querySelector('.timeline-markers-container') as HTMLElement;
+    const playhead = document.querySelector('[data-timeline-marker="playhead"]') as HTMLElement;
+    const cachedRect = container?.getBoundingClientRect();
+    const rootContainer = container?.closest('.flex.flex-col.h-full') as HTMLElement;
 
     const handleMouseMove = (e: MouseEvent) => {
       const deltaX = Math.abs(e.clientX - startX);
       const deltaY = Math.abs(e.clientY - startY);
-      
+
       // If mouse has moved more than 3 pixels, consider it a drag
       if (deltaX > 3 || deltaY > 3) {
         if (!hasMoved) {
           hasMoved = true;
           onDragStateChange?.(true);
         }
-        
-        // Continue dragging - use the timeline markers container
-        const container = document.querySelector('.timeline-markers-container') as HTMLElement;
-        if (container) {
-          const rect = container.getBoundingClientRect();
-          const x = e.clientX - rect.left;
-          const clickPosition = Math.max(0, Math.min(1, x / rect.width));
-          const timeInSeconds = clickPosition * totalDuration;
-          
-          // Set the exact position for the timeline marker to match during drag
+
+        // Direct DOM update during drag - instant visual feedback
+        if (cachedRect && playhead) {
+          const x = e.clientX - cachedRect.left;
+          const clickPosition = Math.max(0, Math.min(1, x / cachedRect.width));
           const positionPercentage = clickPosition * 100;
-          const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
+          lastTimeInSeconds = clickPosition * totalDuration;
+
+          // Update playhead position directly (instant)
+          playhead.style.left = `${positionPercentage}%`;
+
+          // Also update CSS custom property for consistency
           if (rootContainer) {
             rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
           }
-          
-          onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
+
+          // Throttled video scrub - call onTimeClick but not too frequently
+          const now = performance.now();
+          if (now - lastScrubTime >= SCRUB_THROTTLE_MS) {
+            onTimeClick?.(Math.max(0, Math.min(totalDuration, lastTimeInSeconds)));
+            lastScrubTime = now;
+          }
         }
       }
     };
@@ -146,29 +164,30 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
     const handleMouseUp = (e: MouseEvent) => {
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
-      
+
       if (!hasMoved) {
         // This was a click, not a drag
-        const container = document.querySelector('.timeline-markers-container') as HTMLElement;
-        if (container) {
-          const rect = container.getBoundingClientRect();
-          const clickX = e.clientX - rect.left;
-          const clickPosition = clickX / rect.width;
-          const timeInSeconds = clickPosition * totalDuration;
-          
-          if (timeInSeconds >= 0 && timeInSeconds <= totalDuration) {
-            // Set the exact click position for the timeline marker to match
-            const positionPercentage = clickPosition * 100;
-            const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
-            if (rootContainer) {
-              rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
-            }
-            
-            onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
+        if (cachedRect) {
+          const clickX = e.clientX - cachedRect.left;
+          const clickPosition = Math.max(0, Math.min(1, clickX / cachedRect.width));
+          lastTimeInSeconds = clickPosition * totalDuration;
+
+          // Set the exact click position
+          const positionPercentage = clickPosition * 100;
+          if (playhead) {
+            playhead.style.left = `${positionPercentage}%`;
+          }
+          if (rootContainer) {
+            rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
           }
         }
       }
-      
+
+      // Always sync final position on release
+      if (lastTimeInSeconds >= 0 && lastTimeInSeconds <= totalDuration) {
+        onTimeClick?.(Math.max(0, Math.min(totalDuration, lastTimeInSeconds)));
+      }
+
       onDragStateChange?.(false);
     };
 
@@ -176,10 +195,11 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
     document.addEventListener("mouseup", handleMouseUp);
   }, [onTimeClick, totalDuration, onDragStateChange]);
 
-  // Touch event handlers for mobile
+  // PERFORMANCE OPTIMIZED: Touch event handlers for mobile
+  // Same pattern as mouse: direct DOM updates during drag with throttled video scrubbing
   const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
     if (!onTimeClick) return;
-    
+
     e.preventDefault();
     e.stopPropagation();
 
@@ -188,13 +208,21 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
 
     const startX = touch.clientX;
     const startY = touch.clientY;
+    let hasMoved = false;
+    let lastTimeInSeconds = 0;
+    let lastScrubTime = 0; // For throttling onTimeClick during scrub
+    const SCRUB_THROTTLE_MS = 50; // Throttle video updates to ~20fps during scrub
 
     // Add haptic feedback
     if ('vibrate' in navigator) {
       navigator.vibrate(10);
     }
 
-    let hasMoved = false;
+    // Cache rect and playhead element once at start
+    const container = document.querySelector('.timeline-markers-container') as HTMLElement;
+    const playhead = document.querySelector('[data-timeline-marker="playhead"]') as HTMLElement;
+    const cachedRect = container?.getBoundingClientRect();
+    const rootContainer = container?.closest('.flex.flex-col.h-full') as HTMLElement;
 
     const handleTouchMove = (e: TouchEvent) => {
       e.preventDefault();
@@ -203,30 +231,35 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
 
       const deltaX = Math.abs(touch.clientX - startX);
       const deltaY = Math.abs(touch.clientY - startY);
-      
+
       // If touch has moved more than 3 pixels, consider it a drag
       if (deltaX > 3 || deltaY > 3) {
         if (!hasMoved) {
           hasMoved = true;
           onDragStateChange?.(true);
         }
-        
-        // Continue dragging
-        const container = document.querySelector('.timeline-markers-container') as HTMLElement;
-        if (container) {
-          const rect = container.getBoundingClientRect();
-          const x = touch.clientX - rect.left;
-          const clickPosition = Math.max(0, Math.min(1, x / rect.width));
-          const timeInSeconds = clickPosition * totalDuration;
-          
-          // Set the exact position for the timeline marker to match during drag
+
+        // Direct DOM update during drag - instant visual feedback
+        if (cachedRect && playhead) {
+          const x = touch.clientX - cachedRect.left;
+          const clickPosition = Math.max(0, Math.min(1, x / cachedRect.width));
           const positionPercentage = clickPosition * 100;
-          const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
+          lastTimeInSeconds = clickPosition * totalDuration;
+
+          // Update playhead position directly (instant)
+          playhead.style.left = `${positionPercentage}%`;
+
+          // Also update CSS custom property for consistency
           if (rootContainer) {
             rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
           }
-          
-          onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
+
+          // Throttled video scrub - call onTimeClick but not too frequently
+          const now = performance.now();
+          if (now - lastScrubTime >= SCRUB_THROTTLE_MS) {
+            onTimeClick?.(Math.max(0, Math.min(totalDuration, lastTimeInSeconds)));
+            lastScrubTime = now;
+          }
         }
       }
     };
@@ -234,30 +267,31 @@ export const TimelineMarkers: React.FC<TimelineMarkersProps> = ({
     const handleTouchEnd = (e: TouchEvent) => {
       document.removeEventListener("touchmove", handleTouchMove);
       document.removeEventListener("touchend", handleTouchEnd);
-      
+
       if (!hasMoved && e.changedTouches[0]) {
         // This was a tap, not a drag
         const touch = e.changedTouches[0];
-        const container = document.querySelector('.timeline-markers-container') as HTMLElement;
-        if (container) {
-          const rect = container.getBoundingClientRect();
-          const clickX = touch.clientX - rect.left;
-          const clickPosition = clickX / rect.width;
-          const timeInSeconds = clickPosition * totalDuration;
-          
-          if (timeInSeconds >= 0 && timeInSeconds <= totalDuration) {
-            // Set the exact click position for the timeline marker to match
-            const positionPercentage = clickPosition * 100;
-            const rootContainer = container.closest('.flex.flex-col.h-full') as HTMLElement;
-            if (rootContainer) {
-              rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
-            }
-            
-            onTimeClick?.(Math.max(0, Math.min(totalDuration, timeInSeconds)));
+        if (cachedRect) {
+          const clickX = touch.clientX - cachedRect.left;
+          const clickPosition = Math.max(0, Math.min(1, clickX / cachedRect.width));
+          lastTimeInSeconds = clickPosition * totalDuration;
+
+          // Set the exact tap position
+          const positionPercentage = clickPosition * 100;
+          if (playhead) {
+            playhead.style.left = `${positionPercentage}%`;
+          }
+          if (rootContainer) {
+            rootContainer.style.setProperty('--timeline-marker-position', `${positionPercentage}%`);
           }
         }
       }
-      
+
+      // Always sync final position on release
+      if (lastTimeInSeconds >= 0 && lastTimeInSeconds <= totalDuration) {
+        onTimeClick?.(Math.max(0, Math.min(totalDuration, lastTimeInSeconds)));
+      }
+
       onDragStateChange?.(false);
     };
 
