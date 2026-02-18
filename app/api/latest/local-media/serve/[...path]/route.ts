@@ -46,10 +46,11 @@ const CONTENT_TYPE_MAP: Record<string, string> = {
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { path: string[] } }
+  { params }: { params: Promise<{ path: string[] }> }
 ) {
   try {
-    const filePath = params.path.join('/');
+    const { path: pathSegments } = await params;
+    const filePath = pathSegments.join('/');
     
     // Security check: Ensure the file path is within the users directory
     if (!filePath.startsWith('users/')) {
