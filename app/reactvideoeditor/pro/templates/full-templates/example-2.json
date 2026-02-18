@@ -93,7 +93,7 @@
         "fontWeight": "900",
         "color": "#FFFFFF",
         "backgroundColor": "transparent",
-        "fontFamily": "font-sans",
+        "fontFamily": "Inter",
         "fontStyle": "normal",
         "textDecoration": "none",
         "lineHeight": "1",
