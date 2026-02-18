@@ -7,22 +7,21 @@ describe("useTimelineInteractions", () => {
   let mockTimelineRef: RefObject<HTMLDivElement>;
   let mockRootContainer: HTMLDivElement;
   let mockMarkersContainer: HTMLDivElement;
-  let rafCallbacks: Array<FrameRequestCallback>;
-  let rafId: number;
+  let mockGhostMarker: HTMLDivElement;
 
   beforeEach(() => {
     // Create DOM structure to match the actual implementation
     // Root container (where CSS properties are set)
     mockRootContainer = document.createElement("div");
-    
+
     // Parent element (intermediate level)
     const mockParent = document.createElement("div");
     mockRootContainer.appendChild(mockParent);
-    
+
     // Timeline element (the ref)
     mockTimelineElement = document.createElement("div");
     mockParent.appendChild(mockTimelineElement);
-    
+
     // Timeline markers container (used for bounding rect calculation)
     mockMarkersContainer = document.createElement("div");
     mockMarkersContainer.className = "timeline-markers-container";
@@ -37,32 +36,26 @@ describe("useTimelineInteractions", () => {
       y: 0,
       toJSON: () => {},
     }));
-    
+
     // Add markers container to document so querySelector can find it
     document.body.appendChild(mockMarkersContainer);
-    
+
+    // Create ghost marker element for direct DOM manipulation tests
+    mockGhostMarker = document.createElement("div");
+    mockGhostMarker.setAttribute("data-ghost-marker", "true");
+    document.body.appendChild(mockGhostMarker);
+
     mockTimelineRef = {
       current: mockTimelineElement,
     };
 
-    // Mock requestAnimationFrame / cancelAnimationFrame
-    rafCallbacks = [];
-    rafId = 0;
-    
-    global.requestAnimationFrame = jest.fn((callback: FrameRequestCallback) => {
-      rafCallbacks.push(callback);
-      return ++rafId;
-    });
-    
-    global.cancelAnimationFrame = jest.fn(() => {
-      // Simple implementation - in real tests we'd track IDs more carefully
-      rafCallbacks = [];
-    });
+    // Mock performance.now for rect caching tests
+    jest.spyOn(performance, 'now').mockReturnValue(0);
   });
 
   afterEach(() => {
     jest.clearAllMocks();
-    rafCallbacks = [];
+    jest.restoreAllMocks();
     // Clean up DOM
     document.body.innerHTML = '';
   });
@@ -82,12 +75,12 @@ describe("useTimelineInteractions", () => {
   });
 
   describe("handleMouseMove", () => {
-    it("should update CSS custom properties on mouse move", () => {
+    it("should update CSS custom properties on mouse move synchronously", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
-      
+
       // Spy on the root container's setProperty (where CSS properties are actually set)
       const setPropertySpy = jest.spyOn(mockRootContainer.style, 'setProperty');
-      
+
       const mockEvent = {
         clientX: 600, // Middle of timeline (left: 100, width: 1000)
       } as React.MouseEvent<HTMLDivElement>;
@@ -96,14 +89,7 @@ describe("useTimelineInteractions", () => {
         result.current.handleMouseMove(mockEvent);
       });
 
-      // RAF should be scheduled
-      expect(requestAnimationFrame).toHaveBeenCalled();
-
-      // Execute the RAF callback
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
-      });
-
+      // Updates should happen synchronously (no RAF)
       expect(setPropertySpy).toHaveBeenCalledWith(
         '--ghost-marker-position',
         expect.stringMatching(/\d+(\.\d+)?%/)
@@ -111,8 +97,25 @@ describe("useTimelineInteractions", () => {
       expect(setPropertySpy).toHaveBeenCalledWith('--ghost-marker-visible', '1');
     });
 
+    it("should update ghost marker element directly", () => {
+      const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
+
+      const mockEvent = {
+        clientX: 600,
+      } as React.MouseEvent<HTMLDivElement>;
+
+      act(() => {
+        result.current.handleMouseMove(mockEvent);
+      });
+
+      // Ghost marker should be updated via direct DOM manipulation
+      expect(mockGhostMarker.style.opacity).toBe('1');
+      expect(mockGhostMarker.style.left).toMatch(/\d+(\.\d+)?%/);
+    });
+
     it("should not update when isDragging is true", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
+      const setPropertySpy = jest.spyOn(mockRootContainer.style, 'setProperty');
 
       act(() => {
         result.current.setIsDragging(true);
@@ -126,24 +129,36 @@ describe("useTimelineInteractions", () => {
         result.current.handleMouseMove(mockEvent);
       });
 
-      // RAF should NOT be scheduled during dragging
-      expect(requestAnimationFrame).not.toHaveBeenCalled();
+      // Should NOT update CSS properties during dragging
+      expect(setPropertySpy).not.toHaveBeenCalledWith('--ghost-marker-position', expect.anything());
     });
 
-    it("should throttle mouse move events using requestAnimationFrame", () => {
+    it("should use rect caching to avoid expensive getBoundingClientRect calls", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
 
-      // Trigger multiple rapid mouse moves
+      // First move at time 0
+      (performance.now as jest.Mock).mockReturnValue(0);
       act(() => {
         result.current.handleMouseMove({ clientX: 500 } as React.MouseEvent<HTMLDivElement>);
-        result.current.handleMouseMove({ clientX: 501 } as React.MouseEvent<HTMLDivElement>);
-        result.current.handleMouseMove({ clientX: 502 } as React.MouseEvent<HTMLDivElement>);
       });
 
-      // Should cancel previous RAF calls and only schedule the latest
-      expect(cancelAnimationFrame).toHaveBeenCalled();
-      // The exact number of RAF calls may vary, but it should use RAF for throttling
-      expect(requestAnimationFrame).toHaveBeenCalled();
+      // Second move within 16ms cache window
+      (performance.now as jest.Mock).mockReturnValue(10);
+      act(() => {
+        result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
+      });
+
+      // getBoundingClientRect should only be called once due to caching
+      expect(mockMarkersContainer.getBoundingClientRect).toHaveBeenCalledTimes(1);
+
+      // Third move after cache expires (>16ms)
+      (performance.now as jest.Mock).mockReturnValue(20);
+      act(() => {
+        result.current.handleMouseMove({ clientX: 700 } as React.MouseEvent<HTMLDivElement>);
+      });
+
+      // Should call getBoundingClientRect again after cache expires
+      expect(mockMarkersContainer.getBoundingClientRect).toHaveBeenCalledTimes(2);
     });
 
     it("should handle null timeline ref gracefully", () => {
@@ -164,7 +179,7 @@ describe("useTimelineInteractions", () => {
 
     it("should calculate correct position percentages at different mouse positions", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
-      
+
       const testCases = [
         { clientX: 100, expectedApprox: 0 },    // Start of timeline
         { clientX: 600, expectedApprox: 50 },   // Middle
@@ -180,11 +195,7 @@ describe("useTimelineInteractions", () => {
           result.current.handleMouseMove({ clientX } as React.MouseEvent<HTMLDivElement>);
         });
 
-        act(() => {
-          rafCallbacks.forEach((cb) => cb(0));
-        });
-
-        // Find the call that sets the position
+        // Find the call that sets the position (synchronous, no RAF needed)
         const positionCall = setPropertyMock.mock.calls.find(
           (call) => call[0] === '--ghost-marker-position'
         );
@@ -194,8 +205,6 @@ describe("useTimelineInteractions", () => {
           // Allow for small rounding differences
           expect(positionValue).toBeCloseTo(expectedApprox, 1);
         }
-
-        rafCallbacks = [];
       });
     });
 
@@ -208,25 +217,18 @@ describe("useTimelineInteractions", () => {
       act(() => {
         result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
       });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
-      });
-      rafCallbacks = [];
 
       const firstCallCount = setPropertyMock.mock.calls.length;
       setPropertyMock.mockClear();
 
       // Very small move (less than 0.1% threshold mentioned in implementation)
       act(() => {
-        result.current.handleMouseMove({ clientX: 600.1 } as React.MouseEvent<HTMLDivElement>);
-      });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
+        result.current.handleMouseMove({ clientX: 600.5 } as React.MouseEvent<HTMLDivElement>);
       });
 
       // Should have minimal or no additional calls due to threshold
       const secondCallCount = setPropertyMock.mock.calls.length;
-      
+
       // The exact behavior depends on threshold, but we test it doesn't update unnecessarily
       expect(secondCallCount).toBeLessThanOrEqual(firstCallCount);
     });
@@ -238,12 +240,9 @@ describe("useTimelineInteractions", () => {
       const setPropertyMock = jest.fn();
       mockRootContainer.style.setProperty = setPropertyMock;
 
-      // First, show the marker
+      // First, show the marker (synchronous update)
       act(() => {
         result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
-      });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
       });
 
       setPropertyMock.mockClear();
@@ -256,20 +255,49 @@ describe("useTimelineInteractions", () => {
       expect(setPropertyMock).toHaveBeenCalledWith('--ghost-marker-visible', '0');
     });
 
-    it("should cancel pending RAF calls on mouse leave", () => {
+    it("should hide ghost marker element directly on mouse leave", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
 
-      // Schedule a RAF
+      // First, show the marker
       act(() => {
         result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
       });
 
-      // Leave before RAF executes
+      expect(mockGhostMarker.style.opacity).toBe('1');
+
+      // Then leave
       act(() => {
         result.current.handleMouseLeave();
       });
 
-      expect(cancelAnimationFrame).toHaveBeenCalled();
+      // Ghost marker should be hidden via direct DOM manipulation
+      expect(mockGhostMarker.style.opacity).toBe('0');
+    });
+
+    it("should invalidate rect cache on mouse leave", () => {
+      const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
+
+      // First move - caches rect
+      (performance.now as jest.Mock).mockReturnValue(0);
+      act(() => {
+        result.current.handleMouseMove({ clientX: 500 } as React.MouseEvent<HTMLDivElement>);
+      });
+
+      expect(mockMarkersContainer.getBoundingClientRect).toHaveBeenCalledTimes(1);
+
+      // Leave - should invalidate cache
+      act(() => {
+        result.current.handleMouseLeave();
+      });
+
+      // Move again - should need to recalculate rect even if within 16ms window
+      (performance.now as jest.Mock).mockReturnValue(5);
+      act(() => {
+        result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
+      });
+
+      // Should have called getBoundingClientRect again since cache was invalidated
+      expect(mockMarkersContainer.getBoundingClientRect).toHaveBeenCalledTimes(2);
     });
 
     it("should handle null timeline ref gracefully", () => {
@@ -343,39 +371,32 @@ describe("useTimelineInteractions", () => {
       const setPropertyMock = jest.fn();
       mockRootContainer.style.setProperty = setPropertyMock;
 
-      // Show marker initially
+      // Show marker initially (synchronous update)
       act(() => {
         result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
-      });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
       });
 
       expect(setPropertyMock).toHaveBeenCalled();
       setPropertyMock.mockClear();
-      rafCallbacks = [];
 
       // Start dragging
       act(() => {
         result.current.setIsDragging(true);
       });
 
-      // Clear mocks after dragging starts
-      jest.clearAllMocks();
-      const rafCallCountBefore = (requestAnimationFrame as jest.Mock).mock.calls.length;
-
       // Try to move mouse while dragging
       act(() => {
         result.current.handleMouseMove({ clientX: 700 } as React.MouseEvent<HTMLDivElement>);
       });
 
-      // Should not schedule new RAF calls
-      const rafCallCountAfter = (requestAnimationFrame as jest.Mock).mock.calls.length;
-      expect(rafCallCountAfter).toBe(rafCallCountBefore);
+      // Should not update CSS properties while dragging
+      expect(setPropertyMock).not.toHaveBeenCalledWith('--ghost-marker-position', expect.anything());
     });
 
     it("should resume updating ghost marker after dragging ends", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
+      const setPropertyMock = jest.fn();
+      mockRootContainer.style.setProperty = setPropertyMock;
 
       // Start dragging
       act(() => {
@@ -387,15 +408,18 @@ describe("useTimelineInteractions", () => {
         result.current.setIsDragging(false);
       });
 
-      jest.clearAllMocks();
+      setPropertyMock.mockClear();
 
       // Move mouse after dragging ends
       act(() => {
         result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
       });
 
-      // Should resume normal behavior
-      expect(requestAnimationFrame).toHaveBeenCalled();
+      // Should resume normal behavior - updates happen synchronously
+      expect(setPropertyMock).toHaveBeenCalledWith(
+        '--ghost-marker-position',
+        expect.stringMatching(/\d+(\.\d+)?%/)
+      );
     });
 
     it("should maintain separate state for isDragging and isContextMenuOpen", () => {
@@ -428,9 +452,6 @@ describe("useTimelineInteractions", () => {
       act(() => {
         result.current.handleMouseMove({ clientX: 50 } as React.MouseEvent<HTMLDivElement>);
       });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
-      });
 
       const positionCallBefore = setPropertyMock.mock.calls.find(
         (call) => call[0] === '--ghost-marker-position'
@@ -441,14 +462,10 @@ describe("useTimelineInteractions", () => {
       }
 
       setPropertyMock.mockClear();
-      rafCallbacks = [];
 
       // Mouse position after timeline end
       act(() => {
         result.current.handleMouseMove({ clientX: 1200 } as React.MouseEvent<HTMLDivElement>);
-      });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
       });
 
       const positionCallAfter = setPropertyMock.mock.calls.find(
@@ -494,12 +511,9 @@ describe("useTimelineInteractions", () => {
     it("should maintain ghostMarkerPosition as null for legacy compatibility", () => {
       const { result } = renderHook(() => useTimelineInteractions(mockTimelineRef));
 
-      // Move mouse
+      // Move mouse (synchronous update)
       act(() => {
         result.current.handleMouseMove({ clientX: 600 } as React.MouseEvent<HTMLDivElement>);
-      });
-      act(() => {
-        rafCallbacks.forEach((cb) => cb(0));
       });
 
       // Legacy property should remain null

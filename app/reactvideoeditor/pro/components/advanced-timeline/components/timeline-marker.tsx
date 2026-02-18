@@ -56,6 +56,8 @@ export const TimelineMarker: React.FC<TimelineMarkerProps> = ({
     <div
       className="absolute top-0 z-50"
       data-timeline-marker="playhead"
+      data-total-duration={totalDuration}
+      data-fps={fps}
       style={{
         // Use CSS custom property if set (for exact positioning after clicks),
         // otherwise fall back to calculated position
@@ -64,6 +66,7 @@ export const TimelineMarker: React.FC<TimelineMarkerProps> = ({
         height: "100%",
         width: "2px",
         pointerEvents: "none", // No interaction to prevent interference with resizing
+        willChange: "left", // Performance hint for GPU compositing
       }}
     >
       {/* Main marker line */}
