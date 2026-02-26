@@ -101,7 +101,7 @@ export const DEFAULT_OVERLAYS: Overlay[] = [
     rotation: 0,
     isDragging: false,
     type: OverlayType.TEXT,
-    content: "Theres never been a better time to create amazing video experiences on the web",
+    content: "cat 🐈",
     styles: {
       fontSize: "3.5rem",
       fontWeight: "100",
@@ -136,7 +136,7 @@ export const DEFAULT_OVERLAYS: Overlay[] = [
     rotation: 0,
     isDragging: false,
     type: OverlayType.TEXT,
-    content: "Video AI is evolving faster than ever before.",
+    content: "cat 🐈",
     styles: {
       fontSize: "3.5rem",
       fontWeight: "100",
@@ -225,7 +225,7 @@ export const DEFAULT_OVERLAYS: Overlay[] = [
     rotation: 0,
     isDragging: false,
     type: OverlayType.TEXT,
-    content: "React Video Editor is building for this future.",
+    content: "cat 🐈",
     styles: {
       fontSize: "3.5rem",
       fontWeight: "100",
@@ -260,7 +260,7 @@ export const DEFAULT_OVERLAYS: Overlay[] = [
     rotation: 0,
     isDragging: false,
     type: OverlayType.TEXT,
-    content: "There's never been a better time to build.",
+    content: "cat 🐈",
     styles: {
       fontSize: "3.5rem",
       fontWeight: "100",
@@ -294,7 +294,7 @@ export const DEFAULT_OVERLAYS: Overlay[] = [
     rotation: 0,
     isDragging: false,
     type: OverlayType.TEXT,
-    content: "What are you waiting for?",
+    content: "cat 🐈",
     styles: {
       fontSize: "3.5rem",
       fontWeight: "100",
@@ -400,7 +400,7 @@ export const DEFAULT_OVERLAYS: Overlay[] = [
   },
   {
     type: OverlayType.SOUND,
-    content: "Another Lowfi",
+    content: "cat 🐈",
     src: "https://rwxrdxvxndclnqvznxfj.supabase.co/storage/v1/object/public/sounds/sound-3.mp3?t=2024-11-04T03%3A52%3A35.101Z",
     from: 150,
     row: 5,

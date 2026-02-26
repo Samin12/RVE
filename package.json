@@ -65,6 +65,7 @@
   "devDependencies": {
     "@eslint/config-array": "^0.19.1",
     "@eslint/object-schema": "^2.1.5",
+    "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4.1.14",
     "@testing-library/jest-dom": "^6.4.2",
     "@testing-library/react": "^14.2.1",

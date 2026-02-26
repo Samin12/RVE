@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { TimelineTrack, TimelineItem } from '../types';
 import { closeGapsInTrack, calculateMagneticInsertionPreview, pushItemsDuringResize, createNewItemWithIntelligentPositioning } from '../utils/gap-utils';
 import { frameToTime } from '../utils';
@@ -50,7 +50,21 @@ export const useTimelineTracks = ({
   const [tracks, setTracks] = useState<TimelineTrack[]>(initialTracks);
   const [isAutoRemoveEnabled, setIsAutoRemoveEnabled] = useState<boolean>(autoRemoveEmptyTracks);
 
+  // Deferred onTracksChange to avoid calling parent setState during render.
+  // Calling onTracksChange inside a setTracks updater causes "Cannot update a component
+  // while rendering a different component" errors in React 18+.
+  const onTracksChangeRef = useRef(onTracksChange);
+  onTracksChangeRef.current = onTracksChange;
+
+  const notifyTracksChange = useCallback((tracks: TimelineTrack[]) => {
+    queueMicrotask(() => {
+      onTracksChangeRef.current?.(tracks);
+    });
+  }, []);
+
   // Update internal state when props change
+  // Note: We only sync tracks from props, but do NOT call onTracksChange here
+  // to avoid setState-during-render errors (parent already knows about these tracks)
   useEffect(() => {
     setTracks(initialTracks);
   }, [initialTracks]);
@@ -172,7 +186,7 @@ export const useTimelineTracks = ({
         const updatedTracks = removeEmptyTracks(newTracks);
         
         // Call external callbacks
-        onTracksChange?.(updatedTracks);
+        notifyTracksChange(updatedTracks);
         
         return updatedTracks;
       });
@@ -285,11 +299,11 @@ export const useTimelineTracks = ({
       const updatedTracks = removeEmptyTracks(newTracks);
       
       // Call external callback if provided
-      onTracksChange?.(updatedTracks);
+      notifyTracksChange(updatedTracks);
       
       return updatedTracks;
     });
-  }, [onTracksChange, removeEmptyTracks]);
+  }, [notifyTracksChange, removeEmptyTracks]);
 
   // Internal handler for item resizes - updates internal state
   const handleItemResize = useCallback((itemId: string, newStart: number, newEnd: number) => {
@@ -355,11 +369,11 @@ export const useTimelineTracks = ({
       const updatedTracks = removeEmptyTracks(newTracks);
       
       // Call external callback if provided
-      onTracksChange?.(updatedTracks);
+      notifyTracksChange(updatedTracks);
       
       return updatedTracks;
     });
-  }, [onTracksChange, removeEmptyTracks]);
+  }, [notifyTracksChange, removeEmptyTracks]);
 
   // Internal handler for item deletion - updates internal state
   const handleItemsDelete = useCallback((itemIds: string[]) => {
@@ -384,11 +398,11 @@ export const useTimelineTracks = ({
       const updatedTracks = removeEmptyTracks(newTracks);
       
       // Call external callback if provided
-      onTracksChange?.(updatedTracks);
+      notifyTracksChange(updatedTracks);
       
       return updatedTracks;
     });
-  }, [onTracksChange, removeEmptyTracks]);
+  }, [notifyTracksChange, removeEmptyTracks]);
 
   // Insert a new empty track at a given index and return its ID
   const handleInsertTrackAt = useCallback((index: number): string => {
@@ -406,11 +420,11 @@ export const useTimelineTracks = ({
       const next = [...prev];
       const clampedIndex = Math.max(0, Math.min(next.length, index));
       next.splice(clampedIndex, 0, newTrack);
-      onTracksChange?.(next);
+      notifyTracksChange(next);
       return next;
     });
     return newId;
-  }, [onTracksChange]);
+  }, [notifyTracksChange]);
 
   // Insert multiple new empty tracks starting at a given index and return their IDs
   const handleInsertMultipleTracksAt = useCallback((index: number, count: number): string[] => {
@@ -432,11 +446,11 @@ export const useTimelineTracks = ({
         next.splice(clampedIndex + i, 0, newTrack);
       }
       
-      onTracksChange?.(next);
+      notifyTracksChange(next);
       return next;
     });
     return newIds;
-  }, [onTracksChange]);
+  }, [notifyTracksChange]);
 
   // Create multiple tracks with items atomically to avoid auto-remove race condition
   const handleCreateTracksWithItems = useCallback((
@@ -491,10 +505,10 @@ export const useTimelineTracks = ({
       
       // Apply auto-remove empty tracks logic only at the end
       const updatedTracks = removeEmptyTracks(next);
-      onTracksChange?.(updatedTracks);
+      notifyTracksChange(updatedTracks);
       return updatedTracks;
     });
-  }, [onTracksChange, removeEmptyTracks]);
+  }, [notifyTracksChange, removeEmptyTracks]);
 
   // Track reordering
   const handleTrackReorder = useCallback((fromIndex: number, toIndex: number) => {
@@ -511,10 +525,10 @@ export const useTimelineTracks = ({
       const next = [...prev];
       const [moved] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, moved);
-      onTracksChange?.(next);
+      notifyTracksChange(next);
       return next;
     });
-  }, [onTracksChange]);
+  }, [notifyTracksChange]);
 
   // Helper method to clear selection for items in a deleted track
   const clearSelectionForDeletedTrack = useCallback((trackToDelete: TimelineTrack) => {
@@ -559,10 +573,10 @@ export const useTimelineTracks = ({
         muted: false,
       }] : removeEmptyTracks(newTracks);
       
-      onTracksChange?.(updatedTracks);
+      notifyTracksChange(updatedTracks);
       return updatedTracks;
     });
-  }, [onTracksChange, removeEmptyTracks, clearSelectionForDeletedTrack]);
+  }, [notifyTracksChange, removeEmptyTracks, clearSelectionForDeletedTrack]);
 
   // Toggle magnetic (magic) on a track
   const handleToggleMagnetic = useCallback((trackId: string) => {
@@ -581,10 +595,10 @@ export const useTimelineTracks = ({
         }
         return t;
       });
-      onTracksChange?.(next);
+      notifyTracksChange(next);
       return next;
     });
-  }, [onTracksChange]);
+  }, [notifyTracksChange]);
 
   return {
     tracks,

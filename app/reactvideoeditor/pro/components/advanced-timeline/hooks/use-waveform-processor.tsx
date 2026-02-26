@@ -119,14 +119,11 @@ export function useWaveformProcessor(
           waveformCache.set(cacheKey, result);
         }
       } catch (error) {
+        if (abortController.signal.aborted) return;
         console.error('Error processing audio waveform:', error);
-        if (!abortController.signal.aborted) {
-          setWaveformData(null);
-        }
+        setWaveformData(null);
       } finally {
-        if (!abortController.signal.aborted) {
-          setIsLoading(false);
-        }
+        if (!abortController.signal.aborted) setIsLoading(false);
       }
     };
 
