@@ -29,6 +29,7 @@ interface TimelineItemProps {
   onDeleteItems?: (itemIds: string[]) => void; // Always takes array of item IDs
   onDuplicateItems?: (itemIds: string[]) => void; // Always takes array of item IDs
   onSplitItems?: (itemId: string, splitTime: number) => void; // Callback when item should be split
+  onTranscribeItem?: (itemId: string) => void; // Callback to transcribe a video item
   selectedItemIds?: string[]; // Array of all selected item IDs
   zoomScale?: number;
   isDragging?: boolean;
@@ -48,6 +49,7 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
   onDeleteItems,
   onDuplicateItems,
   onSplitItems,
+  onTranscribeItem,
   selectedItemIds = [],
   isDragging = false,
   isSelected = false,
@@ -515,16 +517,18 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({
         </div>
       </ContextMenuTrigger>
       
-      <TimelineItemContextMenu 
+      <TimelineItemContextMenu
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
         onSplit={handleSplit}
+        onTranscribe={onTranscribeItem ? () => onTranscribeItem(item.id) : undefined}
         onDuplicateItems={onDuplicateItems}
         onDeleteItems={onDeleteItems}
         onSplitItems={onSplitItems}
         duplicateText={duplicateText}
         deleteText={deleteText}
         showSplit={showSplitOption}
+        showTranscribe={!!onTranscribeItem && (item.type === 'video' || item.type === 'sound')}
       />
     </ContextMenu>
   );

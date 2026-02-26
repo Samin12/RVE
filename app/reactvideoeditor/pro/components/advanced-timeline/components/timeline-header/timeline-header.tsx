@@ -145,20 +145,10 @@ export const TimelineHeader: React.FC<TimelineHeaderProps> = ({
           />
         )}
      
-        {/* Legacy splitting toggle - hidden but kept for backward compatibility */}
-        {false && onToggleSplitting && (
+        {onToggleSplitting && (
           <SplittingToggle
             enabled={splittingEnabled}
-            onToggle={onToggleSplitting!}
-          />
-        )}
-
-        {/* New split at selection button */}
-        {showSplitAtSelection && onSplitAtSelection && (
-          <SplitAtSelectionButton
-            onSplitAtSelection={onSplitAtSelection}
-            hasSelectedItem={hasSelectedItem}
-            selectedItemsCount={selectedItemsCount}
+            onToggle={onToggleSplitting}
           />
         )}
 

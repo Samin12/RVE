@@ -69,6 +69,7 @@ export interface TimelineProps {
   onDeleteItems?: (itemIds: string[]) => void; // Callback when items should be deleted
   onDuplicateItems?: (itemIds: string[]) => void; // Callback when items should be duplicated
   onSplitItems?: (itemId: string, splitTime: number) => void; // Callback when item should be split
+  onTranscribeItem?: (itemId: string) => void; // Callback to transcribe a video item from context menu
   selectedItemIds?: string[]; // Currently selected item IDs (supports multiple)
   onSelectedItemsChange?: (itemIds: string[]) => void; // Callback when selection changes
   onTracksChange?: (tracks: TimelineTrack[]) => void; // New callback for when tracks are updated internally
@@ -137,6 +138,7 @@ export interface TimelineContentProps {
   onDeleteItems?: (itemIds: string[]) => void; // Callback when items should be deleted
   onDuplicateItems?: (itemIds: string[]) => void; // Callback when items should be duplicated
   onSplitItems?: (itemId: string, splitTime: number) => void; // Callback when item should be split
+  onTranscribeItem?: (itemId: string) => void; // Callback to transcribe a video item
   selectedItemIds?: string[]; // Currently selected item IDs (supports multiple)
   onSelectedItemsChange?: (itemIds: string[]) => void; // Callback when selection changes
   onItemMove?: (itemId: string, newStart: number, newEnd: number, newTrackId: string) => void;

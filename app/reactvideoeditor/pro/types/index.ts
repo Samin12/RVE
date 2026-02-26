@@ -10,6 +10,7 @@ export enum OverlayType {
   STICKER = "sticker",
   TEMPLATE = "TEMPLATE",
   SETTINGS = "settings",
+  TRANSCRIPT = "transcript",
 }
 // Base overlay properties
 type BaseOverlay = {
@@ -233,6 +234,7 @@ export interface CaptionOverlay extends BaseOverlay {
   captions: Caption[];
   styles?: CaptionStyles;
   template?: string;
+  sourceOverlayId?: number; // Links transcript to the source video clip it was transcribed from
 }
 
 // Sticker overlay specific

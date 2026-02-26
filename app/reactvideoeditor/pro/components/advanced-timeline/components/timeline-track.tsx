@@ -16,6 +16,7 @@ interface TimelineTrackProps {
   onDeleteItems?: (itemIds: string[]) => void; // Updated to take array of item IDs
   onDuplicateItems?: (itemIds: string[]) => void; // Updated to take array of item IDs
   onSplitItems?: (itemId: string, splitTime: number) => void; // Callback when item should be split
+  onTranscribeItem?: (itemId: string) => void; // Callback to transcribe a video item
   selectedItemIds?: string[]; // Currently selected item IDs (supports multiple)
   onSelectedItemsChange?: (itemIds: string[]) => void; // Callback when selection changes
   onItemMove?: (itemId: string, newStart: number, newEnd: number, newTrackId: string) => void;
@@ -51,6 +52,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
   onDeleteItems,
   onDuplicateItems,
   onSplitItems,
+  onTranscribeItem,
   selectedItemIds = [],
   onSelectedItemsChange,
   onItemMove,
@@ -127,6 +129,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
               onDeleteItems={onDeleteItems}
               onDuplicateItems={onDuplicateItems}
               onSplitItems={onSplitItems}
+              onTranscribeItem={onTranscribeItem}
               selectedItemIds={selectedItemIds}
               zoomScale={zoomScale}
               isDragging={isDragging && draggedItemId === previewItem.id}
@@ -160,6 +163,7 @@ export const TimelineTrack: React.FC<TimelineTrackProps> = ({
               onDeleteItems={onDeleteItems}
               onDuplicateItems={onDuplicateItems}
               onSplitItems={onSplitItems}
+              onTranscribeItem={onTranscribeItem}
               selectedItemIds={selectedItemIds}
               zoomScale={zoomScale}
               isDragging={isDragging && draggedItemId === item.id}

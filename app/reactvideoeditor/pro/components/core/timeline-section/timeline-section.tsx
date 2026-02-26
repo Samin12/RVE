@@ -9,7 +9,8 @@ import { useTimelineTransforms } from './hooks/use-timeline-transforms';
 import { useTimelineHandlers } from './hooks/use-timeline-handlers';
 import { useTimelineResize } from './hooks/use-timeline-resize';
 import { TimelineResizeHandle } from './components';
-import { Overlay, TextOverlay, CaptionOverlay, OverlayType } from '../../../types';
+import { Overlay, TextOverlay, CaptionOverlay, ClipOverlay, OverlayType } from '../../../types';
+import { useTranscript } from '../../../hooks/use-transcript';
 import { FPS } from '../../../../../constants';
 
 interface TimelineSectionProps {
@@ -66,6 +67,25 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
 
   // Get sidebar context for setting active panel
   const { setActivePanel, setIsOpen } = useEditorSidebar();
+
+  // Get transcript hook for context menu transcription
+  const { transcribe } = useTranscript();
+
+  // Handle transcribe item from timeline context menu
+  const handleTranscribeItem = React.useCallback(async (itemId: string) => {
+    const overlayId = parseInt(itemId, 10);
+    const clip = overlays.find(
+      (o): o is ClipOverlay => o.id === overlayId && o.type === OverlayType.VIDEO
+    );
+    if (!clip) return;
+
+    // Navigate to the Transcript panel
+    setActivePanel(OverlayType.TRANSCRIPT);
+    setIsOpen(true);
+
+    // Trigger transcription
+    await transcribe(clip);
+  }, [overlays, transcribe, setActivePanel, setIsOpen]);
 
   // Get transformation functions
   const { transformOverlaysToTracks } = useTimelineTransforms();
@@ -292,6 +312,7 @@ export const TimelineSection: React.FC<TimelineSectionProps> = () => {
           onDeleteItems={handleDeleteItems}
           onDuplicateItems={handleDuplicateItems}
           onSplitItems={handleSplitItems}
+          onTranscribeItem={handleTranscribeItem}
           selectedItemIds={selectedOverlayIds.filter((id): id is number => typeof id === 'number' && !isNaN(id)).map((id: number) => id.toString())}
           onTracksChange={handleTracksChange}
           onNewItemDrop={handleNewItemDrop}

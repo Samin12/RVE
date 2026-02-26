@@ -10,6 +10,7 @@ import {
   Layout,
   ChevronsLeft,
   Settings,
+  ScrollText,
 } from "lucide-react";
 
 // Import OverlayType directly from types to avoid export issues
@@ -29,6 +30,7 @@ import { LocalMediaPanel } from "../overlay/local-media/local-media-panel";
 import { StickersPanel } from "../overlay/stickers/stickers-panel";
 import { TemplateOverlayPanel } from "../overlay/templates/template-overlay-panel";
 import { SettingsPanel } from "../settings/settings-panel";
+import { TranscriptPanel } from "../overlay/transcript/transcript-panel";
 
 // Import UI components directly
 import {
@@ -84,7 +86,11 @@ export const DefaultSidebar: React.FC<DefaultSidebarProps> = ({
     : null;
 
   // Only show back button if there's a selected overlay AND it matches the active panel type
-  const shouldShowBackButton = selectedOverlay && selectedOverlay.type === activePanel;
+  // For transcript panel, the overlay type is CAPTION but the panel is TRANSCRIPT
+  const shouldShowBackButton = selectedOverlay && (
+    selectedOverlay.type === activePanel ||
+    (activePanel === OverlayType.TRANSCRIPT && selectedOverlay.type === OverlayType.CAPTION)
+  );
   
   const getPanelTitle = (type: OverlayType): string => {
     switch (type) {
@@ -106,6 +112,8 @@ export const DefaultSidebar: React.FC<DefaultSidebarProps> = ({
         return "Templates";
       case OverlayType.SETTINGS:
         return "Settings";
+      case OverlayType.TRANSCRIPT:
+        return "Transcript";
       default:
         return "Unknown";
     }
@@ -139,6 +147,13 @@ export const DefaultSidebar: React.FC<DefaultSidebarProps> = ({
       icon: Subtitles,
       panel: OverlayType.CAPTION,
       type: OverlayType.CAPTION,
+    },
+    {
+      title: getPanelTitle(OverlayType.TRANSCRIPT),
+      url: "#",
+      icon: ScrollText,
+      panel: OverlayType.TRANSCRIPT,
+      type: OverlayType.TRANSCRIPT,
     },
     {
       title: getPanelTitle(OverlayType.IMAGE),
@@ -194,6 +209,8 @@ export const DefaultSidebar: React.FC<DefaultSidebarProps> = ({
         return <TemplateOverlayPanel />;
       case OverlayType.SETTINGS:
         return <SettingsPanel />;
+      case OverlayType.TRANSCRIPT:
+        return <TranscriptPanel />;
       default:
         return null;
     }

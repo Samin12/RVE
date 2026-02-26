@@ -27,6 +27,7 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
   onDeleteItems,
   onDuplicateItems,
   onSplitItems,
+  onTranscribeItem,
   selectedItemIds = [],
   onSelectedItemsChange,
   onItemMove,
@@ -510,6 +511,7 @@ export const TimelineContent: React.FC<TimelineContentProps> = ({
                 onDeleteItems={onDeleteItems}
                 onDuplicateItems={onDuplicateItems}
                 onSplitItems={onSplitItems}
+                onTranscribeItem={onTranscribeItem}
                 selectedItemIds={selectedItemIds}
                 onSelectedItemsChange={onSelectedItemsChange}
                 onItemMove={onItemMove}
