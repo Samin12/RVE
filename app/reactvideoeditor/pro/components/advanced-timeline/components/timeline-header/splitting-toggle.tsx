@@ -38,9 +38,9 @@ export const SplittingToggle: React.FC<SplittingToggleProps> = ({
           sideOffset={8}
           className="bg-popover border-border text-popover-foreground shadow-md"
         >
-          {enabled 
-            ? 'Click timeline items to split them' 
-            : 'Enable splitting mode'}
+          {enabled
+            ? 'Blade mode ON — click to split (A to exit)'
+            : 'Blade mode (B)'}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

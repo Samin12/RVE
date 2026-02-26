@@ -9,6 +9,11 @@ interface UseTimelineShortcutsProps {
   canRedo: boolean;
   zoomScale: number;
   setZoomScale: (scale: number) => void;
+  onSplitAtPlayhead: () => void;
+  onDeleteItems?: (itemIds: string[]) => void;
+  selectedItemIds: string[];
+  onToggleSplitting: (enabled: boolean) => void;
+  isSplittingEnabled: boolean;
 }
 
 /**
@@ -20,15 +25,10 @@ interface UseTimelineShortcutsProps {
  * - Cmd/Ctrl + Shift + Z or Cmd/Ctrl + Y: Redo
  * - Cmd/Ctrl + Plus/=: Zoom in
  * - Cmd/Ctrl + Minus/-: Zoom out
- *
- * @param {Object} props
- * @param {() => void} props.handlePlayPause - Function to toggle play/pause state
- * @param {() => void} props.undo - Function to handle undo operation
- * @param {() => void} props.redo - Function to handle redo operation
- * @param {boolean} props.canUndo - Whether undo operation is available
- * @param {boolean} props.canRedo - Whether redo operation is available
- * @param {number} props.zoomScale - Current zoom level
- * @param {(scale: number) => void} props.setZoomScale - Function to update zoom level
+ * - B: Toggle blade mode (click items to split)
+ * - A: Exit blade mode (back to select mode)
+ * - Escape: Exit blade mode
+ * - Backspace/Delete: Delete selected items
  */
 export const useTimelineShortcuts = ({
   handlePlayPause,
@@ -38,6 +38,11 @@ export const useTimelineShortcuts = ({
   canRedo,
   zoomScale,
   setZoomScale,
+  onSplitAtPlayhead,
+  onDeleteItems,
+  selectedItemIds,
+  onToggleSplitting,
+  isSplittingEnabled,
 }: UseTimelineShortcutsProps) => {
   useHotkeys(
     "space",
@@ -52,7 +57,7 @@ export const useTimelineShortcuts = ({
       ) {
         return;
       }
-      
+
       e.preventDefault();
       handlePlayPause();
     }
@@ -92,4 +97,59 @@ export const useTimelineShortcuts = ({
       preventDefault: true,
     }
   );
-}; 
+
+  // B key: Toggle blade mode on (click items to split)
+  useHotkeys("b", (e) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.isContentEditable ||
+      target.closest('[contenteditable="true"]')
+    ) {
+      return;
+    }
+    e.preventDefault();
+    onToggleSplitting(true);
+  });
+
+  // A key: Exit blade mode (back to select/move mode)
+  useHotkeys("a", (e) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.isContentEditable ||
+      target.closest('[contenteditable="true"]')
+    ) {
+      return;
+    }
+    e.preventDefault();
+    onToggleSplitting(false);
+  });
+
+  // Escape: Exit blade mode
+  useHotkeys("escape", (e) => {
+    if (isSplittingEnabled) {
+      e.preventDefault();
+      onToggleSplitting(false);
+    }
+  });
+
+  // Backspace/Delete: Delete selected items
+  useHotkeys("backspace, delete", (e) => {
+    const target = e.target as HTMLElement;
+    if (
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.isContentEditable ||
+      target.closest('[contenteditable="true"]')
+    ) {
+      return;
+    }
+    e.preventDefault();
+    if (selectedItemIds.length > 0 && onDeleteItems) {
+      onDeleteItems(selectedItemIds);
+    }
+  });
+};

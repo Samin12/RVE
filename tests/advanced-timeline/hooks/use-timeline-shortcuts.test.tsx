@@ -18,6 +18,9 @@ describe("useTimelineShortcuts", () => {
   let mockUndo: jest.Mock;
   let mockRedo: jest.Mock;
   let mockSetZoomScale: jest.Mock;
+  let mockOnSplitAtPlayhead: jest.Mock;
+  let mockOnDeleteItems: jest.Mock;
+  let mockOnToggleSplitting: jest.Mock;
 
   beforeEach(() => {
     // Clear all mocks before each test
@@ -25,6 +28,9 @@ describe("useTimelineShortcuts", () => {
     mockUndo = jest.fn();
     mockRedo = jest.fn();
     mockSetZoomScale = jest.fn();
+    mockOnSplitAtPlayhead = jest.fn();
+    mockOnDeleteItems = jest.fn();
+    mockOnToggleSplitting = jest.fn();
 
     // Reset hotkey callbacks
     (global as any).hotkeyCallbacks = {};
@@ -51,6 +57,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -68,6 +79,9 @@ describe("useTimelineShortcuts", () => {
             canRedo: false,
             zoomScale: ZOOM_CONSTRAINTS.default,
             setZoomScale: mockSetZoomScale,
+            onSplitAtPlayhead: mockOnSplitAtPlayhead,
+            onDeleteItems: mockOnDeleteItems,
+            selectedItemIds: [],
           })
         );
       }).not.toThrow();
@@ -85,6 +99,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -107,6 +126,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -130,6 +154,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -153,6 +182,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -177,6 +211,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -209,6 +248,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -235,6 +279,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -257,6 +306,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -279,6 +333,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -302,6 +361,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -324,6 +388,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: false,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -346,6 +415,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: false,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -369,6 +443,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -391,6 +470,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: ZOOM_CONSTRAINTS.max,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -415,6 +499,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: nearMaxZoom,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -438,6 +527,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: initialZoom,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -465,6 +559,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -487,6 +586,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: ZOOM_CONSTRAINTS.min,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -511,6 +615,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: nearMinZoom,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -534,6 +643,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: initialZoom,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -559,6 +673,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -582,6 +701,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -615,6 +739,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: false,
           zoomScale: 1,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -642,6 +771,9 @@ describe("useTimelineShortcuts", () => {
             canRedo: true,
             zoomScale,
             setZoomScale: mockSetZoomScale,
+            onSplitAtPlayhead: mockOnSplitAtPlayhead,
+            onDeleteItems: mockOnDeleteItems,
+            selectedItemIds: [],
           }),
         { initialProps: { zoomScale: ZOOM_CONSTRAINTS.min } }
       );
@@ -676,6 +808,9 @@ describe("useTimelineShortcuts", () => {
             canRedo,
             zoomScale: 1,
             setZoomScale: mockSetZoomScale,
+            onSplitAtPlayhead: mockOnSplitAtPlayhead,
+            onDeleteItems: mockOnDeleteItems,
+            selectedItemIds: [],
           }),
         { initialProps: { canUndo: false, canRedo: false } }
       );
@@ -705,6 +840,11 @@ describe("useTimelineShortcuts", () => {
           canRedo: true,
           zoomScale: ZOOM_CONSTRAINTS.default,
           setZoomScale: mockSetZoomScale,
+          onSplitAtPlayhead: mockOnSplitAtPlayhead,
+          onDeleteItems: mockOnDeleteItems,
+          selectedItemIds: [],
+          onToggleSplitting: mockOnToggleSplitting,
+          isSplittingEnabled: false,
         })
       );
 
@@ -732,6 +872,9 @@ describe("useTimelineShortcuts", () => {
             canRedo: true,
             zoomScale: 1,
             setZoomScale: mockSetZoomScale,
+            onSplitAtPlayhead: mockOnSplitAtPlayhead,
+            onDeleteItems: mockOnDeleteItems,
+            selectedItemIds: [],
           }),
         { initialProps: { handlePlayPause: firstHandlePlayPause } }
       );
@@ -761,6 +904,9 @@ describe("useTimelineShortcuts", () => {
             canRedo: true,
             zoomScale: 1,
             setZoomScale,
+            onSplitAtPlayhead: mockOnSplitAtPlayhead,
+            onDeleteItems: mockOnDeleteItems,
+            selectedItemIds: [],
           }),
         { initialProps: { setZoomScale: firstSetZoomScale } }
       );

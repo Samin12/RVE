@@ -52,6 +52,7 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
   onDeleteItems,
   onDuplicateItems,
   onSplitItems,
+  onTranscribeItem,
   selectedItemIds = [],
   onSelectedItemsChange,
   onTracksChange,
@@ -180,17 +181,6 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     }
   }, [isPlaying, onPlay, onPause]);
 
-  // Setup keyboard shortcuts
-  useTimelineShortcuts({
-    handlePlayPause,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-    zoomScale,
-    setZoomScale,
-  });
-  
   const {
     handleExternalItemMove,
     handleExternalItemResize,
@@ -238,53 +228,46 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     return false;
   }, [selectedItemIds, currentFrame, fps, tracks]);
 
-  // Handler for splitting selected item at current playhead position
+  // Handler for splitting at current playhead position
+  // Priority: 1) selected item at playhead, 2) selected item at midpoint, 3) blade-style all items at playhead
   const handleSplitAtSelection = useCallback(() => {
-    if (selectedItemIds.length !== 1) {
-      console.warn('Split at selection requires exactly one selected item');
-      return;
-    }
-
-    const selectedItemId = selectedItemIds[0];
     const currentTimeInSeconds = currentFrame / fps;
-    
-    // Find the selected item across all tracks
-    let selectedItem = null;
-    for (const track of tracks) {
-      const item = track.items.find(item => item.id === selectedItemId);
-      if (item) {
-        selectedItem = item;
-        break;
+    const minSegmentDuration = 0.016; // ~1 frame at 60fps
+
+    // If exactly one item is selected, try to split it
+    if (selectedItemIds.length === 1) {
+      const selectedItemId = selectedItemIds[0];
+      let selectedItem = null;
+      for (const track of tracks) {
+        const item = track.items.find(i => i.id === selectedItemId);
+        if (item) { selectedItem = item; break; }
+      }
+
+      if (selectedItem) {
+        // If playhead is over the selected item, split at playhead
+        if (currentTimeInSeconds > selectedItem.start + minSegmentDuration && currentTimeInSeconds < selectedItem.end - minSegmentDuration) {
+          handleExternalItemSplit(selectedItemId, currentTimeInSeconds);
+          return;
+        }
+        // Playhead is NOT over the selected item — split at the midpoint of the item
+        const midpoint = selectedItem.start + (selectedItem.end - selectedItem.start) / 2;
+        if (midpoint > selectedItem.start + minSegmentDuration && midpoint < selectedItem.end - minSegmentDuration) {
+          handleExternalItemSplit(selectedItemId, midpoint);
+          return;
+        }
       }
     }
 
-    if (!selectedItem) {
-      console.warn('Selected item not found in tracks');
-      return;
+    // Blade-style: split all items at the playhead position across all tracks
+    for (const track of tracks) {
+      for (const item of track.items) {
+        const leftDur = currentTimeInSeconds - item.start;
+        const rightDur = item.end - currentTimeInSeconds;
+        if (leftDur > minSegmentDuration && rightDur > minSegmentDuration) {
+          handleExternalItemSplit(item.id, currentTimeInSeconds);
+        }
+      }
     }
-
-    // Check if the current playhead is within the item's time range
-    if (currentTimeInSeconds < selectedItem.start || currentTimeInSeconds > selectedItem.end) {
-      console.warn('Current playhead is not within the selected item\'s time range');
-      return;
-    }
-
-    // Check minimum segment duration (same as existing splitting logic)
-    const minSegmentDuration = 0.016; // ~1 frame at 60fps
-    const leftSegmentDuration = currentTimeInSeconds - selectedItem.start;
-    const rightSegmentDuration = selectedItem.end - currentTimeInSeconds;
-
-    if (leftSegmentDuration < minSegmentDuration || rightSegmentDuration < minSegmentDuration) {
-      console.warn('Split rejected: segments would be too small', {
-        leftSegment: leftSegmentDuration,
-        rightSegment: rightSegmentDuration,
-        minRequired: minSegmentDuration
-      });
-      return;
-    }
-
-    // Perform the split
-    handleExternalItemSplit(selectedItemId, currentTimeInSeconds);
   }, [selectedItemIds, currentFrame, fps, tracks, handleExternalItemSplit]);
 
   const handleCombinedItemResize = useCallback((itemId: string, newStart: number, newEnd: number) => {
@@ -296,6 +279,22 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
     internalItemsDelete(itemIds);
     handleExternalItemsDelete(itemIds);
   }, [internalItemsDelete, handleExternalItemsDelete]);
+
+  // Setup keyboard shortcuts (after handlers are defined so we can pass them)
+  useTimelineShortcuts({
+    handlePlayPause,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    zoomScale,
+    setZoomScale,
+    onSplitAtPlayhead: handleSplitAtSelection,
+    onDeleteItems: handleCombinedItemsDelete,
+    selectedItemIds,
+    onToggleSplitting: handleToggleSplitting,
+    isSplittingEnabled,
+  });
 
   const handleCombinedAddNewItem = useCallback((itemData: {
     type: string;
@@ -472,7 +471,7 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
         splittingEnabled={isSplittingEnabled}
         onToggleSplitting={handleToggleSplitting}
         onSplitAtSelection={handleSplitAtSelection}
-        hasSelectedItem={selectedItemIds.length === 1 && isPlayheadOverSelectedItem()}
+        hasSelectedItem={selectedItemIds.length === 1}
         selectedItemsCount={selectedItemIds.length}
         showSplitAtSelection={true}
         showUndoRedoControls={showUndoRedoControls}
@@ -512,6 +511,7 @@ export const Timeline = forwardRef<TimelineRef, TimelineProps>(({
             onDeleteItems={handleCombinedItemsDelete}
             onDuplicateItems={handleExternalItemsDuplicate}
             onSplitItems={handleExternalItemSplit}
+            onTranscribeItem={onTranscribeItem}
             selectedItemIds={selectedItemIds}
             onSelectedItemsChange={onSelectedItemsChange}
             onItemMove={handleCombinedItemMove}
